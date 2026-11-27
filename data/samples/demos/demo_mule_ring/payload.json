@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+  "scenario_id": "demo_mule_ring",
+  "title": "Deepfake / Replay on Shared Mule-Ring Device",
+  "description": "Screen-replay presentation attack submitted from a device & IP shared across planted ring_1 in the 500-record dataset.",
+  "expected_risk_band": "high",
+  "highlights": [
+    "Screen replay moire, glare, bezel & missing blink",
+    "High 1h/24h velocity on shared device dev_ring1_shared & IP 198.51.100.14",
+    "Linked to planted mule ring_1 cluster in network graph"
+  ],
+  "product_type": "loan",
+  "applicant_name": "Vikram Kulkarni",
+  "dob": "1988-11-22",
+  "id_type": "pan",
+  "id_number": "TQXCX5841M",
+  "phone": "+919800003003",
+  "device_id": "dev_ring1_shared",
+  "ip_address": "198.51.100.14",
+  "lighting_segment": "normal",
+  "device_class": "budget_android",
+  "region": "north",
+  "deterministic_test_mode": true,
+  "selfie_path": "selfie.png",
+  "id_image_path": "id_card.jpg",
+  "frame_paths": [
+    "frames/frame_0.png",
+    "frames/frame_1.png",
+    "frames/frame_2.png",
+    "frames/frame_3.png",
+    "frames/frame_4.png",
+    "frames/frame_5.png"
+  ]
+}

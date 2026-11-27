@@ -1,0 +1,1217 @@
+{
+  "synthetic": true,
+  "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+  "seed": 42,
+  "total_samples": 80,
+  "genuine_count": 40,
+  "fake_count": 40,
+  "subtypes": {
+    "genuine": 40,
+    "face_swap": 10,
+    "replay_screen": 10,
+    "gan_smooth": 10,
+    "static_photo": 10
+  },
+  "samples": [
+    {
+      "sample_id": "liv_000",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_000/frame_0.png",
+        "liv_000/frame_1.png",
+        "liv_000/frame_2.png",
+        "liv_000/frame_3.png",
+        "liv_000/frame_4.png",
+        "liv_000/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_001",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_001/frame_0.png",
+        "liv_001/frame_1.png",
+        "liv_001/frame_2.png",
+        "liv_001/frame_3.png",
+        "liv_001/frame_4.png",
+        "liv_001/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_002",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_002/frame_0.png",
+        "liv_002/frame_1.png",
+        "liv_002/frame_2.png",
+        "liv_002/frame_3.png",
+        "liv_002/frame_4.png",
+        "liv_002/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_003",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_003/frame_0.png",
+        "liv_003/frame_1.png",
+        "liv_003/frame_2.png",
+        "liv_003/frame_3.png",
+        "liv_003/frame_4.png",
+        "liv_003/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_004",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_004/frame_0.png",
+        "liv_004/frame_1.png",
+        "liv_004/frame_2.png",
+        "liv_004/frame_3.png",
+        "liv_004/frame_4.png",
+        "liv_004/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_005",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_005/frame_0.png",
+        "liv_005/frame_1.png",
+        "liv_005/frame_2.png",
+        "liv_005/frame_3.png",
+        "liv_005/frame_4.png",
+        "liv_005/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_006",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_006/frame_0.png",
+        "liv_006/frame_1.png",
+        "liv_006/frame_2.png",
+        "liv_006/frame_3.png",
+        "liv_006/frame_4.png",
+        "liv_006/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_007",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_007/frame_0.png",
+        "liv_007/frame_1.png",
+        "liv_007/frame_2.png",
+        "liv_007/frame_3.png",
+        "liv_007/frame_4.png",
+        "liv_007/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_008",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_008/frame_0.png",
+        "liv_008/frame_1.png",
+        "liv_008/frame_2.png",
+        "liv_008/frame_3.png",
+        "liv_008/frame_4.png",
+        "liv_008/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_009",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_009/frame_0.png",
+        "liv_009/frame_1.png",
+        "liv_009/frame_2.png",
+        "liv_009/frame_3.png",
+        "liv_009/frame_4.png",
+        "liv_009/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_010",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_010/frame_0.png",
+        "liv_010/frame_1.png",
+        "liv_010/frame_2.png",
+        "liv_010/frame_3.png",
+        "liv_010/frame_4.png",
+        "liv_010/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_011",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_011/frame_0.png",
+        "liv_011/frame_1.png",
+        "liv_011/frame_2.png",
+        "liv_011/frame_3.png",
+        "liv_011/frame_4.png",
+        "liv_011/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_012",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_012/frame_0.png",
+        "liv_012/frame_1.png",
+        "liv_012/frame_2.png",
+        "liv_012/frame_3.png",
+        "liv_012/frame_4.png",
+        "liv_012/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_013",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_013/frame_0.png",
+        "liv_013/frame_1.png",
+        "liv_013/frame_2.png",
+        "liv_013/frame_3.png",
+        "liv_013/frame_4.png",
+        "liv_013/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_014",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_014/frame_0.png",
+        "liv_014/frame_1.png",
+        "liv_014/frame_2.png",
+        "liv_014/frame_3.png",
+        "liv_014/frame_4.png",
+        "liv_014/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_015",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_015/frame_0.png",
+        "liv_015/frame_1.png",
+        "liv_015/frame_2.png",
+        "liv_015/frame_3.png",
+        "liv_015/frame_4.png",
+        "liv_015/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_016",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_016/frame_0.png",
+        "liv_016/frame_1.png",
+        "liv_016/frame_2.png",
+        "liv_016/frame_3.png",
+        "liv_016/frame_4.png",
+        "liv_016/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_017",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_017/frame_0.png",
+        "liv_017/frame_1.png",
+        "liv_017/frame_2.png",
+        "liv_017/frame_3.png",
+        "liv_017/frame_4.png",
+        "liv_017/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_018",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_018/frame_0.png",
+        "liv_018/frame_1.png",
+        "liv_018/frame_2.png",
+        "liv_018/frame_3.png",
+        "liv_018/frame_4.png",
+        "liv_018/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_019",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_019/frame_0.png",
+        "liv_019/frame_1.png",
+        "liv_019/frame_2.png",
+        "liv_019/frame_3.png",
+        "liv_019/frame_4.png",
+        "liv_019/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_020",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_020/frame_0.png",
+        "liv_020/frame_1.png",
+        "liv_020/frame_2.png",
+        "liv_020/frame_3.png",
+        "liv_020/frame_4.png",
+        "liv_020/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_021",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_021/frame_0.png",
+        "liv_021/frame_1.png",
+        "liv_021/frame_2.png",
+        "liv_021/frame_3.png",
+        "liv_021/frame_4.png",
+        "liv_021/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_022",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_022/frame_0.png",
+        "liv_022/frame_1.png",
+        "liv_022/frame_2.png",
+        "liv_022/frame_3.png",
+        "liv_022/frame_4.png",
+        "liv_022/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_023",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_023/frame_0.png",
+        "liv_023/frame_1.png",
+        "liv_023/frame_2.png",
+        "liv_023/frame_3.png",
+        "liv_023/frame_4.png",
+        "liv_023/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_024",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_024/frame_0.png",
+        "liv_024/frame_1.png",
+        "liv_024/frame_2.png",
+        "liv_024/frame_3.png",
+        "liv_024/frame_4.png",
+        "liv_024/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_025",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_025/frame_0.png",
+        "liv_025/frame_1.png",
+        "liv_025/frame_2.png",
+        "liv_025/frame_3.png",
+        "liv_025/frame_4.png",
+        "liv_025/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_026",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_026/frame_0.png",
+        "liv_026/frame_1.png",
+        "liv_026/frame_2.png",
+        "liv_026/frame_3.png",
+        "liv_026/frame_4.png",
+        "liv_026/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_027",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_027/frame_0.png",
+        "liv_027/frame_1.png",
+        "liv_027/frame_2.png",
+        "liv_027/frame_3.png",
+        "liv_027/frame_4.png",
+        "liv_027/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_028",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_028/frame_0.png",
+        "liv_028/frame_1.png",
+        "liv_028/frame_2.png",
+        "liv_028/frame_3.png",
+        "liv_028/frame_4.png",
+        "liv_028/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_029",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_029/frame_0.png",
+        "liv_029/frame_1.png",
+        "liv_029/frame_2.png",
+        "liv_029/frame_3.png",
+        "liv_029/frame_4.png",
+        "liv_029/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_030",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_030/frame_0.png",
+        "liv_030/frame_1.png",
+        "liv_030/frame_2.png",
+        "liv_030/frame_3.png",
+        "liv_030/frame_4.png",
+        "liv_030/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_031",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_031/frame_0.png",
+        "liv_031/frame_1.png",
+        "liv_031/frame_2.png",
+        "liv_031/frame_3.png",
+        "liv_031/frame_4.png",
+        "liv_031/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_032",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_032/frame_0.png",
+        "liv_032/frame_1.png",
+        "liv_032/frame_2.png",
+        "liv_032/frame_3.png",
+        "liv_032/frame_4.png",
+        "liv_032/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_033",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_033/frame_0.png",
+        "liv_033/frame_1.png",
+        "liv_033/frame_2.png",
+        "liv_033/frame_3.png",
+        "liv_033/frame_4.png",
+        "liv_033/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_034",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_034/frame_0.png",
+        "liv_034/frame_1.png",
+        "liv_034/frame_2.png",
+        "liv_034/frame_3.png",
+        "liv_034/frame_4.png",
+        "liv_034/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_035",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_035/frame_0.png",
+        "liv_035/frame_1.png",
+        "liv_035/frame_2.png",
+        "liv_035/frame_3.png",
+        "liv_035/frame_4.png",
+        "liv_035/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_036",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_036/frame_0.png",
+        "liv_036/frame_1.png",
+        "liv_036/frame_2.png",
+        "liv_036/frame_3.png",
+        "liv_036/frame_4.png",
+        "liv_036/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_037",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_037/frame_0.png",
+        "liv_037/frame_1.png",
+        "liv_037/frame_2.png",
+        "liv_037/frame_3.png",
+        "liv_037/frame_4.png",
+        "liv_037/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_038",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_038/frame_0.png",
+        "liv_038/frame_1.png",
+        "liv_038/frame_2.png",
+        "liv_038/frame_3.png",
+        "liv_038/frame_4.png",
+        "liv_038/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_039",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_039/frame_0.png",
+        "liv_039/frame_1.png",
+        "liv_039/frame_2.png",
+        "liv_039/frame_3.png",
+        "liv_039/frame_4.png",
+        "liv_039/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_040",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_040/frame_0.png",
+        "liv_040/frame_1.png",
+        "liv_040/frame_2.png",
+        "liv_040/frame_3.png",
+        "liv_040/frame_4.png",
+        "liv_040/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_041",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_041/frame_0.png",
+        "liv_041/frame_1.png",
+        "liv_041/frame_2.png",
+        "liv_041/frame_3.png",
+        "liv_041/frame_4.png",
+        "liv_041/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_042",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_042/frame_0.png",
+        "liv_042/frame_1.png",
+        "liv_042/frame_2.png",
+        "liv_042/frame_3.png",
+        "liv_042/frame_4.png",
+        "liv_042/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_043",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_043/frame_0.png",
+        "liv_043/frame_1.png",
+        "liv_043/frame_2.png",
+        "liv_043/frame_3.png",
+        "liv_043/frame_4.png",
+        "liv_043/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_044",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_044/frame_0.png",
+        "liv_044/frame_1.png",
+        "liv_044/frame_2.png",
+        "liv_044/frame_3.png",
+        "liv_044/frame_4.png",
+        "liv_044/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_045",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_045/frame_0.png",
+        "liv_045/frame_1.png",
+        "liv_045/frame_2.png",
+        "liv_045/frame_3.png",
+        "liv_045/frame_4.png",
+        "liv_045/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_046",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_046/frame_0.png",
+        "liv_046/frame_1.png",
+        "liv_046/frame_2.png",
+        "liv_046/frame_3.png",
+        "liv_046/frame_4.png",
+        "liv_046/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_047",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_047/frame_0.png",
+        "liv_047/frame_1.png",
+        "liv_047/frame_2.png",
+        "liv_047/frame_3.png",
+        "liv_047/frame_4.png",
+        "liv_047/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_048",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_048/frame_0.png",
+        "liv_048/frame_1.png",
+        "liv_048/frame_2.png",
+        "liv_048/frame_3.png",
+        "liv_048/frame_4.png",
+        "liv_048/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_049",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_049/frame_0.png",
+        "liv_049/frame_1.png",
+        "liv_049/frame_2.png",
+        "liv_049/frame_3.png",
+        "liv_049/frame_4.png",
+        "liv_049/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_050",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_050/frame_0.png",
+        "liv_050/frame_1.png",
+        "liv_050/frame_2.png",
+        "liv_050/frame_3.png",
+        "liv_050/frame_4.png",
+        "liv_050/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_051",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_051/frame_0.png",
+        "liv_051/frame_1.png",
+        "liv_051/frame_2.png",
+        "liv_051/frame_3.png",
+        "liv_051/frame_4.png",
+        "liv_051/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_052",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_052/frame_0.png",
+        "liv_052/frame_1.png",
+        "liv_052/frame_2.png",
+        "liv_052/frame_3.png",
+        "liv_052/frame_4.png",
+        "liv_052/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_053",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_053/frame_0.png",
+        "liv_053/frame_1.png",
+        "liv_053/frame_2.png",
+        "liv_053/frame_3.png",
+        "liv_053/frame_4.png",
+        "liv_053/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_054",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_054/frame_0.png",
+        "liv_054/frame_1.png",
+        "liv_054/frame_2.png",
+        "liv_054/frame_3.png",
+        "liv_054/frame_4.png",
+        "liv_054/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_055",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_055/frame_0.png",
+        "liv_055/frame_1.png",
+        "liv_055/frame_2.png",
+        "liv_055/frame_3.png",
+        "liv_055/frame_4.png",
+        "liv_055/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_056",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_056/frame_0.png",
+        "liv_056/frame_1.png",
+        "liv_056/frame_2.png",
+        "liv_056/frame_3.png",
+        "liv_056/frame_4.png",
+        "liv_056/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_057",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_057/frame_0.png",
+        "liv_057/frame_1.png",
+        "liv_057/frame_2.png",
+        "liv_057/frame_3.png",
+        "liv_057/frame_4.png",
+        "liv_057/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_058",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_058/frame_0.png",
+        "liv_058/frame_1.png",
+        "liv_058/frame_2.png",
+        "liv_058/frame_3.png",
+        "liv_058/frame_4.png",
+        "liv_058/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_059",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_059/frame_0.png",
+        "liv_059/frame_1.png",
+        "liv_059/frame_2.png",
+        "liv_059/frame_3.png",
+        "liv_059/frame_4.png",
+        "liv_059/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_060",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "face_swap",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_060/frame_0.png",
+        "liv_060/frame_1.png",
+        "liv_060/frame_2.png",
+        "liv_060/frame_3.png",
+        "liv_060/frame_4.png",
+        "liv_060/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_061",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_061/frame_0.png",
+        "liv_061/frame_1.png",
+        "liv_061/frame_2.png",
+        "liv_061/frame_3.png",
+        "liv_061/frame_4.png",
+        "liv_061/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_062",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_062/frame_0.png",
+        "liv_062/frame_1.png",
+        "liv_062/frame_2.png",
+        "liv_062/frame_3.png",
+        "liv_062/frame_4.png",
+        "liv_062/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_063",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_063/frame_0.png",
+        "liv_063/frame_1.png",
+        "liv_063/frame_2.png",
+        "liv_063/frame_3.png",
+        "liv_063/frame_4.png",
+        "liv_063/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_064",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_064/frame_0.png",
+        "liv_064/frame_1.png",
+        "liv_064/frame_2.png",
+        "liv_064/frame_3.png",
+        "liv_064/frame_4.png",
+        "liv_064/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_065",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_065/frame_0.png",
+        "liv_065/frame_1.png",
+        "liv_065/frame_2.png",
+        "liv_065/frame_3.png",
+        "liv_065/frame_4.png",
+        "liv_065/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_066",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_066/frame_0.png",
+        "liv_066/frame_1.png",
+        "liv_066/frame_2.png",
+        "liv_066/frame_3.png",
+        "liv_066/frame_4.png",
+        "liv_066/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_067",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_067/frame_0.png",
+        "liv_067/frame_1.png",
+        "liv_067/frame_2.png",
+        "liv_067/frame_3.png",
+        "liv_067/frame_4.png",
+        "liv_067/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_068",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "static_photo",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_068/frame_0.png",
+        "liv_068/frame_1.png",
+        "liv_068/frame_2.png",
+        "liv_068/frame_3.png",
+        "liv_068/frame_4.png",
+        "liv_068/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_069",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_069/frame_0.png",
+        "liv_069/frame_1.png",
+        "liv_069/frame_2.png",
+        "liv_069/frame_3.png",
+        "liv_069/frame_4.png",
+        "liv_069/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_070",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "replay_screen",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_070/frame_0.png",
+        "liv_070/frame_1.png",
+        "liv_070/frame_2.png",
+        "liv_070/frame_3.png",
+        "liv_070/frame_4.png",
+        "liv_070/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_071",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_071/frame_0.png",
+        "liv_071/frame_1.png",
+        "liv_071/frame_2.png",
+        "liv_071/frame_3.png",
+        "liv_071/frame_4.png",
+        "liv_071/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_072",
+      "label": 1,
+      "is_fake": true,
+      "subtype": "gan_smooth",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_072/frame_0.png",
+        "liv_072/frame_1.png",
+        "liv_072/frame_2.png",
+        "liv_072/frame_3.png",
+        "liv_072/frame_4.png",
+        "liv_072/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_073",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "low_light",
+      "frames": [
+        "liv_073/frame_0.png",
+        "liv_073/frame_1.png",
+        "liv_073/frame_2.png",
+        "liv_073/frame_3.png",
+        "liv_073/frame_4.png",
+        "liv_073/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_074",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_074/frame_0.png",
+        "liv_074/frame_1.png",
+        "liv_074/frame_2.png",
+        "liv_074/frame_3.png",
+        "liv_074/frame_4.png",
+        "liv_074/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_075",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_075/frame_0.png",
+        "liv_075/frame_1.png",
+        "liv_075/frame_2.png",
+        "liv_075/frame_3.png",
+        "liv_075/frame_4.png",
+        "liv_075/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_076",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_076/frame_0.png",
+        "liv_076/frame_1.png",
+        "liv_076/frame_2.png",
+        "liv_076/frame_3.png",
+        "liv_076/frame_4.png",
+        "liv_076/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_077",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_077/frame_0.png",
+        "liv_077/frame_1.png",
+        "liv_077/frame_2.png",
+        "liv_077/frame_3.png",
+        "liv_077/frame_4.png",
+        "liv_077/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_078",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "bright",
+      "frames": [
+        "liv_078/frame_0.png",
+        "liv_078/frame_1.png",
+        "liv_078/frame_2.png",
+        "liv_078/frame_3.png",
+        "liv_078/frame_4.png",
+        "liv_078/frame_5.png"
+      ]
+    },
+    {
+      "sample_id": "liv_079",
+      "label": 0,
+      "is_fake": false,
+      "subtype": "genuine",
+      "lighting_segment": "normal",
+      "frames": [
+        "liv_079/frame_0.png",
+        "liv_079/frame_1.png",
+        "liv_079/frame_2.png",
+        "liv_079/frame_3.png",
+        "liv_079/frame_4.png",
+        "liv_079/frame_5.png"
+      ]
+    }
+  ]
+}

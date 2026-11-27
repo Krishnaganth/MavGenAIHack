@@ -1,0 +1,1 @@
+"""SentinelKYC application package."""

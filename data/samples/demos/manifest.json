@@ -1,0 +1,112 @@
+{
+  "synthetic": true,
+  "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+  "seed": 42,
+  "scenarios": [
+    {
+      "synthetic": true,
+      "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+      "scenario_id": "demo_genuine",
+      "title": "Genuine Applicant",
+      "description": "Live selfie with natural blink, matching valid PAN card, unique device & IP.",
+      "expected_risk_band": "low",
+      "highlights": [
+        "Natural blink across frames 2-3 & sharp skin texture",
+        "Valid PAN checksum & crisp OCR match",
+        "Unique device & clean network history"
+      ],
+      "product_type": "savings_account",
+      "applicant_name": "Aarav Mehta",
+      "dob": "1994-06-18",
+      "id_type": "pan",
+      "id_number": "JFZAL7988U",
+      "phone": "+919800001001",
+      "device_id": "dev_demo_genuine_001",
+      "ip_address": "10.240.12.18",
+      "lighting_segment": "normal",
+      "device_class": "midrange_android",
+      "region": "west",
+      "deterministic_test_mode": true,
+      "selfie_path": "selfie.png",
+      "id_image_path": "id_card.jpg",
+      "frame_paths": [
+        "frames/frame_0.png",
+        "frames/frame_1.png",
+        "frames/frame_2.png",
+        "frames/frame_3.png",
+        "frames/frame_4.png",
+        "frames/frame_5.png"
+      ]
+    },
+    {
+      "synthetic": true,
+      "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+      "scenario_id": "demo_forged_id",
+      "title": "Forged ID with Mismatched Details",
+      "description": "Genuine applicant selfie paired with a spliced/edited Aadhaar card causing ELA spike & OCR-vs-form mismatch.",
+      "expected_risk_band": "medium",
+      "highlights": [
+        "ELA tamper spike on patched Name & DOB fields",
+        "OCR discrepancy: Name & DOB differ from application form",
+        "Genuine live selfie triggers forensic review rather than liveness rejection"
+      ],
+      "product_type": "savings_account",
+      "applicant_name": "Priya Nair",
+      "dob": "1991-09-12",
+      "id_type": "aadhaar",
+      "id_number": "625652906030",
+      "phone": "+919800002002",
+      "device_id": "dev_demo_forged_002",
+      "ip_address": "10.240.45.99",
+      "lighting_segment": "normal",
+      "device_class": "ios",
+      "region": "south",
+      "deterministic_test_mode": true,
+      "selfie_path": "selfie.png",
+      "id_image_path": "id_card.jpg",
+      "frame_paths": [
+        "frames/frame_0.png",
+        "frames/frame_1.png",
+        "frames/frame_2.png",
+        "frames/frame_3.png",
+        "frames/frame_4.png",
+        "frames/frame_5.png"
+      ]
+    },
+    {
+      "synthetic": true,
+      "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+      "scenario_id": "demo_mule_ring",
+      "title": "Deepfake / Replay on Shared Mule-Ring Device",
+      "description": "Screen-replay presentation attack submitted from a device & IP shared across planted ring_1 in the 500-record dataset.",
+      "expected_risk_band": "high",
+      "highlights": [
+        "Screen replay moire, glare, bezel & missing blink",
+        "High 1h/24h velocity on shared device dev_ring1_shared & IP 198.51.100.14",
+        "Linked to planted mule ring_1 cluster in network graph"
+      ],
+      "product_type": "loan",
+      "applicant_name": "Vikram Kulkarni",
+      "dob": "1988-11-22",
+      "id_type": "pan",
+      "id_number": "TQXCX5841M",
+      "phone": "+919800003003",
+      "device_id": "dev_ring1_shared",
+      "ip_address": "198.51.100.14",
+      "lighting_segment": "normal",
+      "device_class": "budget_android",
+      "region": "north",
+      "deterministic_test_mode": true,
+      "selfie_path": "selfie.png",
+      "id_image_path": "id_card.jpg",
+      "frame_paths": [
+        "frames/frame_0.png",
+        "frames/frame_1.png",
+        "frames/frame_2.png",
+        "frames/frame_3.png",
+        "frames/frame_4.png",
+        "frames/frame_5.png"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "synthetic": true,
+  "dataset_notice": "SYNTHETIC PILOT DATA - MOCK IDS ONLY",
+  "scenario_id": "demo_genuine",
+  "title": "Genuine Applicant",
+  "description": "Live selfie with natural blink, matching valid PAN card, unique device & IP.",
+  "expected_risk_band": "low",
+  "highlights": [
+    "Natural blink across frames 2-3 & sharp skin texture",
+    "Valid PAN checksum & crisp OCR match",
+    "Unique device & clean network history"
+  ],
+  "product_type": "savings_account",
+  "applicant_name": "Aarav Mehta",
+  "dob": "1994-06-18",
+  "id_type": "pan",
+  "id_number": "JFZAL7988U",
+  "phone": "+919800001001",
+  "device_id": "dev_demo_genuine_001",
+  "ip_address": "10.240.12.18",
+  "lighting_segment": "normal",
+  "device_class": "midrange_android",
+  "region": "west",
+  "deterministic_test_mode": true,
+  "selfie_path": "selfie.png",
+  "id_image_path": "id_card.jpg",
+  "frame_paths": [
+    "frames/frame_0.png",
+    "frames/frame_1.png",
+    "frames/frame_2.png",
+    "frames/frame_3.png",
+    "frames/frame_4.png",
+    "frames/frame_5.png"
+  ]
+}
