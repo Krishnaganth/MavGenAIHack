@@ -1,15 +1,31 @@
 import type {
+  AuditLogEntry,
+  BusinessAssumptions,
+  BusinessMetrics,
   CaseActionResponse,
   CaseListResponse,
   CaseRecord,
   ChallengePrompt,
   DemoScenario,
+  FairnessDriftResponse,
   FeedbackRequest,
+  GraphNodeDetailResponse,
+  GraphResponse,
+  LearningMetrics,
   MakerCheckerRequest,
+  ModelCard,
+  Policy,
+  PolicyApprovalRequest,
+  PolicySimulationRequest,
+  PolicySimulationResponse,
+  PolicyUpdateRequest,
+  RetentionConfig,
+  RetrainResponse,
   SessionSubmitRequest,
   SessionSubmitResponse,
   SystemStatus,
   UserRole,
+  WebhookConfig,
 } from '../types';
 
 let currentActiveRole: UserRole = 'applicant';
@@ -30,6 +46,30 @@ export class ApiError extends Error {
   }
 }
 
+async function parseErrorResponse(response: Response): Promise<ApiError> {
+  let detail = `Request failed (${response.status})`;
+  try {
+    const data = (await response.json()) as { detail?: unknown; message?: string };
+    if (typeof data?.detail === 'string') {
+      detail = data.detail;
+    } else if (Array.isArray(data?.detail)) {
+      detail = data.detail
+        .map((item: { msg?: string; loc?: unknown[] }) =>
+          item?.msg
+            ? `${Array.isArray(item.loc) ? item.loc.join('.') + ': ' : ''}${item.msg}`
+            : JSON.stringify(item)
+        )
+        .join('; ');
+    } else if (typeof data?.message === 'string') {
+      detail = data.message;
+    }
+  } catch {
+    const text = await response.text().catch(() => '');
+    if (text) detail = text;
+  }
+  return new ApiError(response.status, detail);
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
@@ -41,36 +81,33 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    let detail = `Request failed (${response.status})`;
-    try {
-      const data = (await response.json()) as { detail?: unknown; message?: string };
-      if (typeof data?.detail === 'string') {
-        detail = data.detail;
-      } else if (Array.isArray(data?.detail)) {
-        detail = data.detail
-          .map((item: { msg?: string; loc?: unknown[] }) =>
-            item?.msg ? `${Array.isArray(item.loc) ? item.loc.join('.') + ': ' : ''}${item.msg}` : JSON.stringify(item)
-          )
-          .join('; ');
-      } else if (typeof data?.message === 'string') {
-        detail = data.message;
-      }
-    } catch {
-      const text = await response.text().catch(() => '');
-      if (text) detail = text;
-    }
-    throw new ApiError(response.status, detail);
+    throw await parseErrorResponse(response);
   }
 
   return (await response.json()) as T;
 }
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
+/* ---------------- System & Onboarding ---------------- */
 
 export function getSystemStatus(): Promise<SystemStatus> {
   return requestJson<SystemStatus>('/api/system/status');
 }
 
 export function getNextChallenge(deterministic: boolean): Promise<ChallengePrompt> {
-  return requestJson<ChallengePrompt>(`/api/challenge/next?deterministic=${deterministic ? 'true' : 'false'}`);
+  return requestJson<ChallengePrompt>(
+    `/api/challenge/next?deterministic=${deterministic ? 'true' : 'false'}`
+  );
 }
 
 export function submitSession(payload: SessionSubmitRequest): Promise<SessionSubmitResponse> {
@@ -78,6 +115,24 @@ export function submitSession(payload: SessionSubmitRequest): Promise<SessionSub
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export async function submitSessionUpload(
+  formData: FormData,
+  userRole?: UserRole
+): Promise<SessionSubmitResponse> {
+  const response = await fetch('/api/sessions/upload', {
+    method: 'POST',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw await parseErrorResponse(response);
+  }
+  return (await response.json()) as SessionSubmitResponse;
 }
 
 export function getDemoScenarios(): Promise<DemoScenario[]> {
@@ -89,6 +144,8 @@ export function runDemoScenario(scenarioId: string): Promise<SessionSubmitRespon
     method: 'POST',
   });
 }
+
+/* ---------------- Analyst Queue & Maker-Checker ---------------- */
 
 export interface ListCasesParams {
   status?: string;
@@ -105,7 +162,9 @@ export function listCases(params: ListCasesParams = {}): Promise<CaseListRespons
   const qs = new URLSearchParams();
   if (params.status && params.status !== 'all') qs.set('status', params.status);
   if (params.priority && params.priority !== 'all') qs.set('priority', params.priority);
-  if (params.product_type && params.product_type !== 'all') qs.set('product_type', params.product_type);
+  if (params.product_type && params.product_type !== 'all') {
+    qs.set('product_type', params.product_type);
+  }
   if (params.cluster_id) qs.set('cluster_id', params.cluster_id);
   if (params.reveal_pii) qs.set('reveal_pii', 'true');
   qs.set('limit', String(params.limit ?? 100));
@@ -159,13 +218,18 @@ export function submitChecker(
   });
 }
 
+/* ---------------- Audit Reports (JSON + PDF) ---------------- */
+
 export function getReportJsonUrl(caseId: string): string {
   return `/api/reports/${encodeURIComponent(caseId)}.json`;
 }
 
+export function getReportPdfUrl(caseId: string): string {
+  return `/api/reports/${encodeURIComponent(caseId)}.pdf`;
+}
+
 export async function downloadReportJson(caseId: string, userRole?: UserRole): Promise<void> {
-  const url = getReportJsonUrl(caseId);
-  const response = await fetch(url, {
+  const response = await fetch(getReportJsonUrl(caseId), {
     headers: {
       'X-User-Role': userRole ?? currentActiveRole,
     },
@@ -174,12 +238,184 @@ export async function downloadReportJson(caseId: string, userRole?: UserRole): P
     throw new ApiError(response.status, `Failed to export audit report JSON (${response.status})`);
   }
   const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = objectUrl;
-  link.download = `sentinelkyc_report_${caseId}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(objectUrl);
+  triggerBlobDownload(blob, `sentinelkyc_report_${caseId}.json`);
+}
+
+export async function downloadReportPdf(caseId: string, userRole?: UserRole): Promise<void> {
+  const response = await fetch(getReportPdfUrl(caseId), {
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+  });
+  if (!response.ok) {
+    throw new ApiError(response.status, `Failed to export audit report PDF (${response.status})`);
+  }
+  const blob = await response.blob();
+  triggerBlobDownload(blob, `report_${caseId}.pdf`);
+}
+
+/* ---------------- Graph & Link Analysis ---------------- */
+
+export interface GetGraphParams {
+  cluster_id?: string;
+  suspicious_only?: boolean;
+  limit_cases?: number;
+}
+
+export function getGraph(params: GetGraphParams = {}): Promise<GraphResponse> {
+  const qs = new URLSearchParams();
+  if (params.cluster_id && params.cluster_id !== 'all') {
+    qs.set('cluster_id', params.cluster_id);
+  }
+  if (params.suspicious_only) {
+    qs.set('suspicious_only', 'true');
+  }
+  qs.set('limit_cases', String(params.limit_cases ?? 120));
+  return requestJson<GraphResponse>(`/api/graph?${qs.toString()}`);
+}
+
+export function getGraphNode(nodeId: string): Promise<GraphNodeDetailResponse> {
+  return requestJson<GraphNodeDetailResponse>(`/api/graph/node/${encodeURIComponent(nodeId)}`);
+}
+
+/* ---------------- Learning Loop & Champion/Challenger ---------------- */
+
+export function getLearningMetrics(): Promise<LearningMetrics> {
+  return requestJson<LearningMetrics>('/api/learning/metrics');
+}
+
+export function retrainModel(userRole?: UserRole): Promise<RetrainResponse> {
+  return requestJson<RetrainResponse>('/api/learning/retrain', {
+    method: 'POST',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+  });
+}
+
+/* ---------------- Product-Aware Policy Console ---------------- */
+
+export function listPolicies(): Promise<Policy[]> {
+  return requestJson<Policy[]>('/api/policies');
+}
+
+export function proposePolicy(
+  payload: PolicyUpdateRequest,
+  userRole?: UserRole
+): Promise<Policy> {
+  return requestJson<Policy>('/api/policies', {
+    method: 'POST',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function approvePolicy(
+  version: string,
+  payload: PolicyApprovalRequest,
+  userRole?: UserRole
+): Promise<Policy> {
+  return requestJson<Policy>(`/api/policies/${encodeURIComponent(version)}/approve`, {
+    method: 'POST',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function simulatePolicy(payload: PolicySimulationRequest): Promise<PolicySimulationResponse> {
+  return requestJson<PolicySimulationResponse>('/api/policies/simulate', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+/* ---------------- Business ROI, Governance, Audit, Drift ---------------- */
+
+export function getBusinessMetrics(): Promise<BusinessMetrics> {
+  return requestJson<BusinessMetrics>('/api/business/metrics');
+}
+
+export function updateBusinessAssumptions(
+  payload: BusinessAssumptions,
+  userRole?: UserRole
+): Promise<BusinessMetrics> {
+  return requestJson<BusinessMetrics>('/api/business/assumptions', {
+    method: 'PUT',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getModelCard(): Promise<ModelCard> {
+  return requestJson<ModelCard>('/api/governance/model-card');
+}
+
+export function getAuditLog(params: { limit?: number; entity_id?: string } = {}): Promise<AuditLogEntry[]> {
+  const qs = new URLSearchParams();
+  qs.set('limit', String(params.limit ?? 100));
+  if (params.entity_id && params.entity_id.trim()) {
+    qs.set('entity_id', params.entity_id.trim());
+  }
+  return requestJson<AuditLogEntry[]>(`/api/governance/audit-log?${qs.toString()}`);
+}
+
+export function getFairnessDrift(): Promise<FairnessDriftResponse> {
+  return requestJson<FairnessDriftResponse>('/api/governance/fairness-drift');
+}
+
+/* ---------------- Webhooks & Privacy Retention ---------------- */
+
+export function listWebhooks(): Promise<WebhookConfig[]> {
+  return requestJson<WebhookConfig[]>('/api/webhooks');
+}
+
+export function createWebhook(
+  payload: WebhookConfig,
+  userRole?: UserRole
+): Promise<WebhookConfig> {
+  return requestJson<WebhookConfig>('/api/webhooks', {
+    method: 'POST',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteWebhook(
+  webhookId: string,
+  userRole?: UserRole
+): Promise<{ deleted: boolean; webhook_id: string }> {
+  return requestJson<{ deleted: boolean; webhook_id: string }>(
+    `/api/webhooks/${encodeURIComponent(webhookId)}`,
+    {
+      method: 'DELETE',
+      headers: {
+        'X-User-Role': userRole ?? currentActiveRole,
+      },
+    }
+  );
+}
+
+export function getRetentionConfig(): Promise<RetentionConfig> {
+  return requestJson<RetentionConfig>('/api/governance/retention');
+}
+
+export function updateRetentionConfig(
+  payload: RetentionConfig,
+  userRole?: UserRole
+): Promise<RetentionConfig> {
+  return requestJson<RetentionConfig>('/api/governance/retention', {
+    method: 'PUT',
+    headers: {
+      'X-User-Role': userRole ?? currentActiveRole,
+    },
+    body: JSON.stringify(payload),
+  });
 }

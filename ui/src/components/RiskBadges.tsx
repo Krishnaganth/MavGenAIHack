@@ -80,17 +80,17 @@ export function formatSlaRemaining(slaIso: string): { label: string; urgent: boo
   if (diffMs <= 0) {
     const overdueMin = Math.max(1, Math.round(Math.abs(diffMs) / 60000));
     if (overdueMin >= 60) {
-      return { label: `Overdue ${Math.round(overdueMin / 60)}h`, urgent: true };
+      return { label: `-${Math.round(overdueMin / 60)}h SLA`, urgent: true };
     }
-    return { label: `Overdue ${overdueMin}m`, urgent: true };
+    return { label: `-${overdueMin}m SLA`, urgent: true };
   }
   const totalMin = Math.round(diffMs / 60000);
   if (totalMin < 60) {
-    return { label: `${totalMin}m left`, urgent: totalMin <= 30 };
+    return { label: `${totalMin}m`, urgent: totalMin <= 30 };
   }
   const hrs = Math.floor(totalMin / 60);
   const mins = totalMin % 60;
-  return { label: `${hrs}h ${mins}m left`, urgent: hrs < 2 };
+  return { label: `${hrs}h ${mins}m`, urgent: hrs < 2 };
 }
 
 export function priorityRank(priority: CasePriority): number {

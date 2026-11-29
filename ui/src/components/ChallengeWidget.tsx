@@ -194,9 +194,11 @@ export function ChallengeWidget({
     <div className="challenge-panel" data-testid="challenge-widget">
       <div className="challenge-header">
         <div>
-          <strong style={{ fontSize: 13 }}>R1 Liveness Challenge Agent</strong>
-          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-            Randomized action/question prompt + webcam or file upload
+          <strong style={{ fontSize: 12, color: 'var(--text-bright)', letterSpacing: '0.02em' }}>
+            R1 Liveness Challenge Agent
+          </strong>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+            Dynamic liveness directive + live webcam capture or artifact upload
           </div>
         </div>
 
@@ -206,9 +208,10 @@ export function ChallengeWidget({
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,
-              fontSize: 12,
+              fontSize: 11.5,
               cursor: 'pointer',
               fontWeight: 600,
+              color: 'var(--text-secondary)',
             }}
           >
             <input
@@ -227,47 +230,57 @@ export function ChallengeWidget({
             onClick={() => fetchChallenge(deterministicMode)}
             disabled={loadingChallenge}
           >
-            <RefreshCw size={13} className={loadingChallenge ? 'spinner' : ''} />
+            <RefreshCw size={12} className={loadingChallenge ? 'spinner' : ''} />
             New Challenge
           </button>
         </div>
       </div>
 
       {challengeError && (
-        <div className="banner-alert banner-error" style={{ marginBottom: 10 }}>
+        <div className="banner-alert banner-error" style={{ marginBottom: 9 }}>
           <span>{challengeError}</span>
         </div>
       )}
 
       {challenge ? (
         <div className="challenge-prompt-box" data-testid="challenge-prompt-box">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-            <span className="badge badge-neutral">{challenge.challenge_type}</span>
-            <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-              ID: {challenge.challenge_id}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              marginBottom: 4,
+            }}
+          >
+            <span className="badge badge-cyan">{challenge.challenge_type}</span>
+            <span className="mono" style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+              CHALLENGE {challenge.challenge_id}
             </span>
           </div>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-bright)' }}>
             {challenge.prompt_text}
           </div>
           {challenge.deterministic_token && (
-            <div style={{ fontSize: 11, color: '#1d4ed8', marginTop: 4 }} className="mono">
-              Deterministic token: {challenge.deterministic_token}
+            <div style={{ fontSize: 11, color: 'var(--accent-sky)', marginTop: 4 }} className="mono">
+              DET TOKEN: {challenge.deterministic_token}
             </div>
           )}
         </div>
       ) : (
-        <div className="challenge-prompt-box">Loading challenge prompt...</div>
+        <div className="challenge-prompt-box" style={{ color: 'var(--text-muted)' }}>
+          Loading challenge directive...
+        </div>
       )}
 
       <div className="form-field">
         <label htmlFor="challenge-response-input" className="field-label">
-          Challenge Response
+          Challenge Response Token / Confirmation
         </label>
         <input
           id="challenge-response-input"
           data-testid="challenge-response-input"
-          className="input"
+          className="input mono"
           type="text"
           placeholder="Enter spoken phrase, digits, or action confirmation..."
           value={challengeResponse}
@@ -276,9 +289,9 @@ export function ChallengeWidget({
       </div>
 
       {webcamError && (
-        <div className="banner-alert banner-warn" style={{ marginTop: 10, marginBottom: 0 }}>
+        <div className="banner-alert banner-warn" style={{ marginTop: 9, marginBottom: 0 }}>
           <span>
-            <VideoOff size={14} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />
+            <VideoOff size={13} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />
             {webcamError}
           </span>
         </div>
@@ -288,12 +301,14 @@ export function ChallengeWidget({
         {/* Selfie / Video */}
         <div className="media-box">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: 12 }}>Selfie / Video Frame</strong>
+            <strong style={{ fontSize: 11.5, color: 'var(--text-primary)' }}>
+              Selfie / Video Frame
+            </strong>
             {selfieB64 && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                style={{ padding: '2px 7px', fontSize: 11 }}
+                style={{ padding: '2px 7px', fontSize: 10.5 }}
                 onClick={() => onSelfieChange('')}
               >
                 Clear
@@ -331,7 +346,7 @@ export function ChallengeWidget({
             <img src={selfieB64} alt="Selfie preview" className="media-preview" />
           ) : (
             <div className="media-placeholder">
-              <Camera size={20} />
+              <Camera size={18} />
               <span>No selfie uploaded</span>
             </div>
           )}
@@ -343,12 +358,12 @@ export function ChallengeWidget({
                 className="btn btn-secondary btn-sm"
                 onClick={handleStartWebcam}
               >
-                <Camera size={13} />
+                <Camera size={12} />
                 Webcam
               </button>
             )}
             <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer' }}>
-              <Upload size={13} />
+              <Upload size={12} />
               Upload Selfie/Video
               <input
                 type="file"
@@ -364,12 +379,14 @@ export function ChallengeWidget({
         {/* ID Card Image */}
         <div className="media-box">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: 12 }}>ID Document Image</strong>
+            <strong style={{ fontSize: 11.5, color: 'var(--text-primary)' }}>
+              ID Document Image
+            </strong>
             {idImageB64 && (
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                style={{ padding: '2px 7px', fontSize: 11 }}
+                style={{ padding: '2px 7px', fontSize: 10.5 }}
                 onClick={() => onIdImageChange('')}
               >
                 Clear
@@ -381,13 +398,16 @@ export function ChallengeWidget({
             <img src={idImageB64} alt="ID Document preview" className="media-preview" />
           ) : (
             <div className="media-placeholder">
-              <Upload size={20} />
+              <Upload size={18} />
               <span>No ID image uploaded</span>
             </div>
           )}
 
-          <label className="btn btn-secondary btn-sm" style={{ cursor: 'pointer', alignSelf: 'flex-start' }}>
-            <Upload size={13} />
+          <label
+            className="btn btn-secondary btn-sm"
+            style={{ cursor: 'pointer', alignSelf: 'flex-start' }}
+          >
+            <Upload size={12} />
             Upload ID Card
             <input
               type="file"

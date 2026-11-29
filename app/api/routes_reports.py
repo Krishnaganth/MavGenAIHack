@@ -1,4 +1,4 @@
-"""Audit report export routes (JSON in Phase 2; PDF added in Phase 3)."""
+"""Audit report export routes (JSON and PDF)."""
 
 from __future__ import annotations
 
@@ -14,15 +14,16 @@ from app.api.pii import (
     mask_signal_result,
     redact_pii_text,
 )
-from app.contracts.schemas import FeatureVector, Report, utc_now
+from app.contracts.schemas import Case, FeatureVector, Report, utc_now
 from app.decision.explainer import build_escalation_summary
 from app.decision.guardrails import GuardrailResult
 from app.graph.link_analysis import LinkAnalyzer
+from app.reports.pdf_report import generate_audit_pdf
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 
-def _reconstruct_feature_vector(repo, case_obj) -> FeatureVector:
+def _reconstruct_feature_vector(repo, case_obj: Case) -> FeatureVector:
     fv = repo.get_feature_vector(case_obj.case_id)
     if fv is not None:
         return fv
@@ -57,10 +58,7 @@ def _reconstruct_feature_vector(repo, case_obj) -> FeatureVector:
     )
 
 
-@router.get("/{case_id}.json", response_model=Report)
-def export_report_json(case_id: str, request: Request) -> Response:
-    """Export complete structured audit Report JSON with masked PII by default."""
-    repo = request.app.state.repo
+def _build_masked_report(repo, case_id: str) -> tuple[Case, Report]:
     case_obj = repo.get_case(case_id)
     if case_obj is None:
         raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
@@ -127,11 +125,31 @@ def export_report_json(case_id: str, request: Request) -> Response:
         policy_version=masked_decision.policy_version,
         detector_mode=masked_decision.detector_mode,
     )
+    return masked_case, report
 
+
+@router.get("/{case_id}.json", response_model=Report)
+def export_report_json(case_id: str, request: Request) -> Response:
+    """Export complete structured audit Report JSON with masked PII by default."""
+    _, report = _build_masked_report(request.app.state.repo, case_id)
     return Response(
         content=report.model_dump_json(indent=2),
         media_type="application/json",
         headers={
             "Content-Disposition": f'attachment; filename="report_{case_id}.json"',
+        },
+    )
+
+
+@router.get("/{case_id}.pdf")
+def export_report_pdf(case_id: str, request: Request) -> Response:
+    """Export compliance-grade ReportLab PDF audit report with masked PII by default."""
+    masked_case, report = _build_masked_report(request.app.state.repo, case_id)
+    pdf_bytes = generate_audit_pdf(report, case_obj=masked_case)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="report_{case_id}.pdf"',
         },
     )

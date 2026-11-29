@@ -1,9 +1,14 @@
 import {
+  Activity,
   AlertTriangle,
   CheckCircle2,
   ClipboardList,
+  Crosshair,
+  GitBranch,
+  Landmark,
   Shield,
   ShieldAlert,
+  Sliders,
   UserCheck,
 } from 'lucide-react';
 import type { NavTab, SystemStatus, UserRole } from '../types';
@@ -11,18 +16,14 @@ import type { NavTab, SystemStatus, UserRole } from '../types';
 interface RoleOption {
   id: UserRole;
   label: string;
-  enabledInPhase2: boolean;
 }
 
-/**
- * Designed for smooth extension in Phase 3/4 (Fraud Risk Manager, Compliance Auditor, Model Risk).
- */
 export const ROLE_REGISTRY: RoleOption[] = [
-  { id: 'applicant', label: 'Applicant', enabledInPhase2: true },
-  { id: 'kyc_analyst', label: 'KYC Analyst', enabledInPhase2: true },
-  { id: 'fraud_risk_manager', label: 'Fraud Risk Manager (Phase 3/4)', enabledInPhase2: false },
-  { id: 'compliance_auditor', label: 'Compliance Auditor (Phase 3/4)', enabledInPhase2: false },
-  { id: 'model_risk', label: 'Model Risk (Phase 3/4)', enabledInPhase2: false },
+  { id: 'applicant', label: 'Applicant' },
+  { id: 'kyc_analyst', label: 'KYC Analyst' },
+  { id: 'fraud_risk_manager', label: 'Fraud Risk Manager' },
+  { id: 'compliance_auditor', label: 'Compliance Auditor' },
+  { id: 'model_risk', label: 'Model Risk' },
 ];
 
 interface HeaderProps {
@@ -50,14 +51,14 @@ export function Header({
     ? Object.entries(systemStatus.active_policies)
         .map(([k, v]) => `${k.replace('_account', '')}:${v}`)
         .join(' | ')
-    : 'policy:loading';
+    : 'policy:sync';
 
   return (
     <header className="top-header">
       <div className="header-inner">
         <div className="brand-group">
           <div className="brand-icon" aria-hidden="true">
-            <Shield size={20} />
+            <Shield size={17} />
           </div>
           <div>
             <h1 className="brand-title">
@@ -67,7 +68,7 @@ export function Header({
               </span>
             </h1>
             <div className="brand-subtitle">
-              Agentic Deepfake &amp; Synthetic Identity Defense for BFSI Onboarding
+              Real-Time Deepfake, Synthetic Identity &amp; Mule-Ring Telemetry Command
             </div>
           </div>
         </div>
@@ -81,7 +82,7 @@ export function Header({
                   data-testid="heuristic-mode-badge"
                   title="Pretrained ONNX models unavailable; local heuristic fallback active"
                 >
-                  <AlertTriangle size={14} />
+                  <AlertTriangle size={12} />
                   Heuristic Mode
                 </span>
               ) : (
@@ -90,27 +91,32 @@ export function Header({
                   data-testid="detector-mode-badge"
                   title="Pretrained ONNX models + local heuristic fusion active"
                 >
-                  <CheckCircle2 size={14} />
+                  <CheckCircle2 size={12} />
                   {systemStatus.detector_mode}
                 </span>
               )}
 
               <span className="pill pill-version" title="Active Fusion Model Version">
-                Model: {systemStatus.active_model_version}
+                MODEL {systemStatus.active_model_version}
               </span>
               <span className="pill pill-version" title="Active Product Policies">
                 {activePolicySummary}
               </span>
+              {systemStatus.shadow_mode_enabled && (
+                <span className="pill pill-heuristic-warn" title="Policy Shadow Mode Enabled">
+                  SHADOW
+                </span>
+              )}
             </>
           ) : (
             <span className="pill pill-version">
-              {statusError ? 'Backend Offline' : 'Checking System Status...'}
+              {statusError ? 'BACKEND OFFLINE' : 'INITIALIZING...'}
             </span>
           )}
 
           <div className="role-switcher-box">
             <label htmlFor="role-switcher" className="role-note">
-              Role:
+              ROLE
             </label>
             <select
               id="role-switcher"
@@ -119,20 +125,23 @@ export function Header({
               value={activeRole}
               onChange={(e) => onRoleChange(e.target.value as UserRole)}
             >
-              {ROLE_REGISTRY.filter((r) => r.enabledInPhase2).map((role) => (
+              {ROLE_REGISTRY.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.label}
                 </option>
               ))}
             </select>
-            <span className="role-note" title="Role switcher has no authentication in this pilot prototype">
+            <span
+              className="role-note"
+              title="Role switcher has no authentication in this pilot prototype"
+            >
               Demo Role Switcher (No Authentication)
             </span>
           </div>
         </div>
       </div>
 
-      <nav className="nav-bar" aria-label="Primary Navigation">
+      <nav className="nav-bar" aria-label="Primary Workspace Navigation">
         <div className="nav-inner">
           <div className="nav-tabs" role="tablist">
             <button
@@ -143,8 +152,8 @@ export function Header({
               className={`nav-tab ${activeTab === 'onboarding' ? 'active' : ''}`}
               onClick={() => onTabChange('onboarding')}
             >
-              <UserCheck size={16} />
-              Onboarding &amp; Demo
+              <UserCheck size={14} />
+              Onboarding &amp; Live Screening
             </button>
 
             <button
@@ -155,13 +164,73 @@ export function Header({
               className={`nav-tab ${activeTab === 'analyst_queue' ? 'active' : ''}`}
               onClick={() => onTabChange('analyst_queue')}
             >
-              <ClipboardList size={16} />
-              Analyst Queue
+              <ClipboardList size={14} />
+              Analyst Triage
               {systemStatus && (
-                <span className="badge badge-neutral" style={{ marginLeft: 4 }}>
-                  {systemStatus.pending_cases} pending
+                <span className="badge badge-cyan" style={{ marginLeft: 2 }}>
+                  {systemStatus.pending_cases}
                 </span>
               )}
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'graph'}
+              data-testid="tab-graph"
+              className={`nav-tab ${activeTab === 'graph' ? 'active' : ''}`}
+              onClick={() => onTabChange('graph')}
+            >
+              <GitBranch size={14} />
+              Entity Link Graph
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'redteam'}
+              data-testid="tab-redteam"
+              className={`nav-tab ${activeTab === 'redteam' ? 'active' : ''}`}
+              onClick={() => onTabChange('redteam')}
+            >
+              <Crosshair size={14} />
+              Red-Team Lab
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'policy'}
+              data-testid="tab-policy"
+              className={`nav-tab ${activeTab === 'policy' ? 'active' : ''}`}
+              onClick={() => onTabChange('policy')}
+            >
+              <Sliders size={14} />
+              Policy Simulator
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'learning'}
+              data-testid="tab-learning"
+              className={`nav-tab ${activeTab === 'learning' ? 'active' : ''}`}
+              onClick={() => onTabChange('learning')}
+            >
+              <Activity size={14} />
+              Learning &amp; Drift
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'governance'}
+              data-testid="tab-governance"
+              className={`nav-tab ${activeTab === 'governance' ? 'active' : ''}`}
+              onClick={() => onTabChange('governance')}
+            >
+              <Landmark size={14} />
+              Governance &amp; ROI
             </button>
           </div>
 
@@ -169,14 +238,15 @@ export function Header({
             {systemStatus && (
               <>
                 <span>
-                  <ShieldAlert size={13} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-                  Cases: <strong>{systemStatus.total_cases}</strong>
+                  <ShieldAlert size={12} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
+                  CASES <strong>{systemStatus.total_cases}</strong>
                 </span>
                 <span>
-                  Avg Latency: <strong>{systemStatus.avg_latency_ms.toFixed(0)} ms</strong>
+                  AVG LATENCY <strong>{systemStatus.avg_latency_ms.toFixed(0)}ms</strong>
                 </span>
                 <span>
-                  PII Masking: <strong>{systemStatus.pii_masking_enabled ? 'Default ON' : 'Configured'}</strong>
+                  PII{' '}
+                  <strong>{systemStatus.pii_masking_enabled ? 'MASKED' : 'OPEN'}</strong>
                 </span>
               </>
             )}

@@ -267,11 +267,13 @@ def test_phase2_full_browser_flows(
         # Verify side-by-side evidence grid, discrepancies, and linked cases sections render
         evidence_grid = evidence_panel.locator(".evidence-images-grid")
         assert evidence_grid.is_visible()
-        assert "Selfie / Frame" in evidence_grid.inner_text()
-        assert "ID Card" in evidence_grid.inner_text()
-        assert "ELA Tamper Heatmap" in evidence_grid.inner_text()
-        assert "Cross-Check Discrepancies" in evidence_panel.inner_text()
-        assert "Linked Applications & Cluster Membership" in evidence_panel.inner_text()
+        evidence_grid_text = evidence_grid.inner_text().lower()
+        assert "selfie / frame" in evidence_grid_text
+        assert "id card" in evidence_grid_text
+        assert "ela tamper heatmap" in evidence_grid_text
+        evidence_panel_text = evidence_panel.inner_text().lower()
+        assert "cross-check discrepancies" in evidence_panel_text
+        assert "linked applications & cluster membership" in evidence_panel_text
         _assert_no_horizontal_overflow(page)
 
         # Submit Approve feedback and verify status updates

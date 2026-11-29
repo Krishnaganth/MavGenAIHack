@@ -14,6 +14,10 @@ from fastapi.staticfiles import StaticFiles
 from app.api import (
     routes_cases,
     routes_demo,
+    routes_governance,
+    routes_graph,
+    routes_learning,
+    routes_policies,
     routes_reports,
     routes_sessions,
     routes_system,
@@ -23,6 +27,7 @@ from app.db.repository import Repository
 from app.decision.fusion import DEFAULT_CHAMPION_PATH, FusionModel
 from app.decision.orchestrator import SessionOrchestrator
 from app.detectors.registry import get_default_registry
+from app.learning.retrainer import ensure_champion_registered
 
 UI_DIST_DIR = PROJECT_ROOT / "ui" / "dist"
 
@@ -35,11 +40,19 @@ async def lifespan(app: FastAPI):
     repo.seed_if_empty()
 
     registry = get_default_registry()
+    champ_rec = repo.get_champion_model()
+    champ_path = DEFAULT_CHAMPION_PATH
+    if champ_rec and champ_rec.get("artifact_path"):
+        cand = Path(str(champ_rec["artifact_path"]))
+        if cand.exists():
+            champ_path = cand
+
     fusion_model = FusionModel(
-        model_path=DEFAULT_CHAMPION_PATH,
+        model_path=champ_path,
         repo=repo,
         auto_train=True,
     )
+    ensure_champion_registered(repo, fusion_model, registry=registry)
     orchestrator = SessionOrchestrator(
         repo=repo,
         registry=registry,
@@ -86,6 +99,10 @@ def create_app() -> FastAPI:
     app.include_router(routes_demo.router)
     app.include_router(routes_cases.router)
     app.include_router(routes_reports.router)
+    app.include_router(routes_graph.router)
+    app.include_router(routes_learning.router)
+    app.include_router(routes_policies.router)
+    app.include_router(routes_governance.router)
 
     assets_dir = UI_DIST_DIR / "assets"
     if assets_dir.is_dir():

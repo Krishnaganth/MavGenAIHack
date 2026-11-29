@@ -14,7 +14,9 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, UploadFile
 from PIL import Image
 
 from app.api.pii import mask_log_payload, mask_session_response
+from app.api.routes_governance import dispatch_webhooks
 from app.contracts.schemas import (
+    DecisionAction,
     ProductType,
     SessionSubmitRequest,
     SessionSubmitResponse,
@@ -252,6 +254,21 @@ def _run_session_live(
         video_frames_b64=submit_req.video_frames_b64,
         id_image_b64=submit_req.id_image_b64,
     )
+
+    wh_payload = {
+        "session_id": resp.session_id,
+        "case_id": resp.case_id,
+        "p_fraud": resp.decision.p_fraud,
+        "action": resp.decision.action.value,
+        "cluster_id": resp.cluster_id,
+        "policy_version": resp.decision.policy_version,
+    }
+    if resp.decision.action == DecisionAction.REJECT:
+        dispatch_webhooks(repo, "reject", wh_payload)
+    if resp.decision.p_fraud >= 0.80:
+        dispatch_webhooks(repo, "high_risk", wh_payload)
+    if resp.cluster_id is not None:
+        dispatch_webhooks(repo, "ring_detected", wh_payload)
 
     return mask_session_response(resp, reveal_pii=reveal_pii, user_role=user_role)
 

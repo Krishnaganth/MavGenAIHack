@@ -4,7 +4,9 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileText,
   FileWarning,
+  GitBranch,
   Link2,
   Loader2,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   downloadReportJson,
+  downloadReportPdf,
   getCaseDetail,
   listCases,
   submitCaseFeedback,
@@ -35,13 +38,17 @@ import { ShapleyChart } from './ShapleyChart';
 interface AnalystQueueTabProps {
   activeRole: UserRole;
   refreshSignal: number;
+  initialCaseId?: string | null;
   onQueueMutated: () => void;
+  onInspectCluster?: (clusterId: string) => void;
 }
 
 export function AnalystQueueTab({
   activeRole,
   refreshSignal,
+  initialCaseId,
   onQueueMutated,
+  onInspectCluster,
 }: AnalystQueueTabProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [productFilter, setProductFilter] = useState<string>('all');
@@ -51,7 +58,7 @@ export function AnalystQueueTab({
   const [loadingList, setLoadingList] = useState<boolean>(true);
   const [listError, setListError] = useState<string | null>(null);
 
-  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(initialCaseId ?? null);
   const [selectedCase, setSelectedCase] = useState<CaseRecord | null>(null);
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
 
@@ -131,6 +138,12 @@ export function AnalystQueueTab({
   );
 
   useEffect(() => {
+    if (initialCaseId) {
+      loadCaseDetail(initialCaseId);
+    }
+  }, [initialCaseId, loadCaseDetail]);
+
+  useEffect(() => {
     if (selectedCaseId) {
       loadCaseDetail(selectedCaseId);
     }
@@ -204,7 +217,7 @@ export function AnalystQueueTab({
     }
   };
 
-  const handleCheckerDecision = async (decision: 'confirm' | 'return') => {
+  const handleCheckerDecision = async (decision: 'confirm' | 'return' | 'reject') => {
     if (!selectedCase) return;
     const trimmedCheckerId = checkerId.trim();
     if (!trimmedCheckerId) {
@@ -225,7 +238,7 @@ export function AnalystQueueTab({
     if (!trimmedNotes) {
       setFeedbackBanner({
         kind: 'error',
-        text: 'Please provide checker review notes before confirming or returning.',
+        text: 'Please provide checker review notes before confirming, returning, or overturning.',
       });
       return;
     }
@@ -271,8 +284,8 @@ export function AnalystQueueTab({
       return (
         <div className="card">
           <div className="empty-state">
-            <Loader2 size={24} className="spinner" />
-            <span>Loading case evidence and forensic artifacts...</span>
+            <Loader2 size={24} className="spinner" color="#38bdf8" />
+            <span>Loading case dossier and forensic artifacts...</span>
           </div>
         </div>
       );
@@ -282,13 +295,13 @@ export function AnalystQueueTab({
       return (
         <div className="card" data-testid="evidence-empty">
           <div className="card-header">
-            <h2 className="card-title">Side-by-Side Evidence Panel</h2>
+            <h2 className="card-title">Deep Forensic Evidence Dossier</h2>
           </div>
           <div className="empty-state">
-            <ShieldAlert size={28} />
-            <strong>Select a case from the queue</strong>
+            <ShieldAlert size={28} color="#38bdf8" />
+            <strong style={{ color: 'var(--text-bright)' }}>Select a case from the queue</strong>
             <span>
-              Click any row in the priority-sorted KYC Analyst Queue to inspect Selfie vs ID vs ELA Heatmap, discrepancies, Shapley attributions, linked cluster applications, and record decisions.
+              Click any row in the priority-sorted KYC Analyst Queue to inspect Selfie vs ID vs ELA Heatmap, discrepancies, Shapley attributions, linked cluster applications, and record maker-checker decisions.
             </span>
           </div>
         </div>
@@ -329,7 +342,7 @@ export function AnalystQueueTab({
         <div className="card-header">
           <div>
             <h2 className="card-title">
-              Evidence: {selectedCase.case_id}
+              Dossier: <span className="mono">{selectedCase.case_id}</span>
               <span className={`badge badge-${getStatusBand(selectedCase.status)}`}>
                 {selectedCase.status}
               </span>
@@ -340,20 +353,34 @@ export function AnalystQueueTab({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => downloadReportJson(selectedCase.case_id, activeRole)}
-          >
-            <Download size={13} />
-            Export JSON
-          </button>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              data-testid="analyst-export-json-btn"
+              onClick={() => downloadReportJson(selectedCase.case_id, activeRole)}
+            >
+              <Download size={12} />
+              JSON
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              data-testid="analyst-export-pdf-btn"
+              onClick={() => downloadReportPdf(selectedCase.case_id, activeRole)}
+            >
+              <FileText size={12} />
+              PDF
+            </button>
+          </div>
         </div>
 
         <div className="card-body">
           {feedbackBanner && (
             <div
-              className={`banner-alert ${feedbackBanner.kind === 'success' ? 'banner-success' : 'banner-error'}`}
+              className={`banner-alert ${
+                feedbackBanner.kind === 'success' ? 'banner-success' : 'banner-error'
+              }`}
               role="status"
               data-testid="feedback-banner"
             >
@@ -368,36 +395,42 @@ export function AnalystQueueTab({
               gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
               gap: 8,
               padding: 10,
-              borderRadius: 8,
-              background: '#f8fafc',
-              border: '1px solid var(--border-color)',
-              marginBottom: 14,
+              borderRadius: 5,
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-hairline)',
+              marginBottom: 12,
               fontSize: 12,
             }}
             data-testid="evidence-pii-summary"
           >
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>Applicant Name</div>
-              <strong className="mono">{pii.name}</strong>
+              <div className="micro-label">Applicant Name</div>
+              <strong className="mono" style={{ color: 'var(--text-bright)' }}>
+                {pii.name}
+              </strong>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{pii.idType} Number</div>
-              <strong className="mono">{pii.idNumber}</strong>
+              <div className="micro-label">{pii.idType} Number</div>
+              <strong className="mono" style={{ color: 'var(--text-bright)' }}>
+                {pii.idNumber}
+              </strong>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>DOB</div>
-              <strong className="mono">{pii.dob}</strong>
+              <div className="micro-label">DOB</div>
+              <strong className="mono" style={{ color: 'var(--text-bright)' }}>
+                {pii.dob}
+              </strong>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>Phone</div>
+              <div className="micro-label">Phone</div>
               <strong className="mono">{pii.phone}</strong>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>IP Address</div>
+              <div className="micro-label">IP Address</div>
               <strong className="mono">{pii.ipAddress}</strong>
             </div>
             <div>
-              <div style={{ color: 'var(--text-muted)', fontSize: 11 }}>Device ID</div>
+              <div className="micro-label">Device ID</div>
               <strong className="mono">{pii.deviceId}</strong>
             </div>
           </div>
@@ -408,7 +441,9 @@ export function AnalystQueueTab({
           </div>
           <div className="evidence-images-grid">
             <div className="evidence-img-card">
-              <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>Selfie / Frame</div>
+              <div className="micro-label" style={{ marginBottom: 4 }}>
+                Selfie / Frame
+              </div>
               {selfieImg ? (
                 <img src={selfieImg} alt="Applicant Selfie" />
               ) : (
@@ -416,7 +451,9 @@ export function AnalystQueueTab({
               )}
             </div>
             <div className="evidence-img-card">
-              <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>ID Card</div>
+              <div className="micro-label" style={{ marginBottom: 4 }}>
+                ID Card
+              </div>
               {idImg ? (
                 <img src={idImg} alt="Applicant ID Card" />
               ) : (
@@ -424,7 +461,9 @@ export function AnalystQueueTab({
               )}
             </div>
             <div className="evidence-img-card">
-              <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 4 }}>ELA Tamper Heatmap</div>
+              <div className="micro-label" style={{ marginBottom: 4 }}>
+                ELA Tamper Heatmap
+              </div>
               {elaImg ? (
                 <img src={elaImg} alt="ELA Heatmap" />
               ) : (
@@ -433,29 +472,29 @@ export function AnalystQueueTab({
             </div>
           </div>
 
-          {/* Decision Risk Metrics with Explanations */}
+          {/* Decision Risk Metrics */}
           <div className="score-cards-grid">
             <div className="score-card">
               <div className="score-value-row">
-                <span style={{ fontWeight: 700, fontSize: 12.5 }}>p(fraud)</span>
+                <span className="micro-label">p(fraud)</span>
                 <span className="score-number" style={{ fontSize: 18 }}>
                   {(selectedCase.decision.p_fraud * 100).toFixed(1)}%
                 </span>
               </div>
               <p className="score-explanation">
-                Calibrated fraud probability ({selectedCase.decision.p_fraud.toFixed(3)}). Action:{' '}
+                Calibrated probability ({selectedCase.decision.p_fraud.toFixed(3)}). Action:{' '}
                 <strong>{formatActionLabel(selectedCase.decision.action)}</strong>.
               </p>
             </div>
             <div className="score-card">
               <div className="score-value-row">
-                <span style={{ fontWeight: 700, fontSize: 12.5 }}>Uncertainty</span>
+                <span className="micro-label">Uncertainty</span>
                 <span className="score-number" style={{ fontSize: 18 }}>
                   {(selectedCase.decision.uncertainty * 100).toFixed(1)}%
                 </span>
               </div>
               <p className="score-explanation">
-                Model epistemic dispersion ({selectedCase.decision.uncertainty.toFixed(3)}).{' '}
+                Epistemic dispersion ({selectedCase.decision.uncertainty.toFixed(3)}).{' '}
                 {selectedCase.decision.guardrail_triggered.length > 0
                   ? `Guardrails: ${selectedCase.decision.guardrail_triggered.join(', ')}.`
                   : 'No hard guardrails triggered.'}
@@ -465,30 +504,32 @@ export function AnalystQueueTab({
 
           {/* Cross-Check Discrepancies */}
           <div className="section-heading">
-            <FileWarning size={14} />
+            <FileWarning size={13} color="#f59e0b" />
             Cross-Check Discrepancies ({selectedCase.discrepancies.length})
           </div>
           {selectedCase.discrepancies.length > 0 ? (
-            <ul style={{ margin: '0 0 10px', paddingLeft: 18, color: '#b91c1c', fontSize: 12.5 }}>
+            <ul style={{ margin: '0 0 10px', paddingLeft: 18, color: '#fca5a5', fontSize: 12 }}>
               {selectedCase.discrepancies.map((d, i) => (
                 <li key={i}>{d}</li>
               ))}
             </ul>
           ) : (
-            <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#15803d' }}>
+            <p style={{ margin: '0 0 10px', fontSize: 12, color: '#34d399' }}>
               No OCR or form cross-check discrepancies recorded.
             </p>
           )}
 
-          {/* Detector Sub-scores if stored on artifacts */}
+          {/* Detector Sub-scores */}
           {signalList.length > 0 && (
             <>
               <div className="section-heading">Detector Scores &amp; Explanations</div>
-              <div className="signal-list" style={{ marginBottom: 12 }}>
+              <div className="signal-list" style={{ marginBottom: 10 }}>
                 {signalList.map((sig, idx) => (
                   <div key={`${sig.detector_name}-${idx}`} className="signal-item">
                     <div className="signal-header">
-                      <strong style={{ fontSize: 12.5 }}>{sig.detector_name}</strong>
+                      <strong style={{ fontSize: 12, color: 'var(--text-bright)' }}>
+                        {sig.detector_name}
+                      </strong>
                       <span className={`badge badge-${getRiskBand(sig.score)}`}>
                         Score {(sig.score * 100).toFixed(0)}%
                       </span>
@@ -509,12 +550,24 @@ export function AnalystQueueTab({
 
           {/* Linked Applications & Cluster IDs */}
           <div className="section-heading">
-            <Link2 size={14} />
+            <Link2 size={13} color="#38bdf8" />
             Linked Applications &amp; Cluster Membership
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
             {selectedCase.cluster_id ? (
-              <span className="badge badge-high">Cluster: {selectedCase.cluster_id}</span>
+              <>
+                <span className="badge badge-high">Cluster: {selectedCase.cluster_id}</span>
+                {onInspectCluster && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onInspectCluster(selectedCase.cluster_id!)}
+                  >
+                    <GitBranch size={11} />
+                    Open in Graph
+                  </button>
+                )}
+              </>
             ) : (
               <span className="badge badge-neutral">No Fraud Cluster Linked</span>
             )}
@@ -530,40 +583,40 @@ export function AnalystQueueTab({
             ))}
           </div>
 
-          {/* Analyst Decision Controls */}
+          {/* Analyst Decision Controls & Maker-Checker */}
           <div
             style={{
-              borderTop: '1px solid var(--border-color)',
-              paddingTop: 14,
-              marginTop: 8,
+              borderTop: '1px solid var(--border-hairline)',
+              paddingTop: 12,
+              marginTop: 6,
             }}
             data-testid="analyst-decision-controls"
           >
             <div className="section-heading" style={{ marginTop: 0 }}>
-              Analyst Decision &amp; Learning Feedback
+              Analyst Decision &amp; Maker-Checker Dual Control
             </div>
 
             {selectedCase.status === 'pending_checker' && (
               <div
                 style={{
-                  marginBottom: 14,
-                  padding: 12,
-                  borderRadius: 8,
-                  background: '#fffbeb',
-                  border: '1px solid #f59e0b',
+                  marginBottom: 12,
+                  padding: 11,
+                  borderRadius: 5,
+                  background: 'var(--amber-bg)',
+                  border: '1px solid var(--amber-border)',
                 }}
                 data-testid="maker-checker-panel"
               >
                 <div
                   style={{
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: 700,
-                    color: '#92400e',
+                    color: '#fcd34d',
                     marginBottom: 8,
                   }}
                 >
                   <AlertTriangle
-                    size={14}
+                    size={13}
                     style={{ verticalAlign: 'text-bottom', marginRight: 5 }}
                   />
                   Maker-Checker Confirmation Required — Maker:{' '}
@@ -594,7 +647,7 @@ export function AnalystQueueTab({
                       id="checker-notes-input"
                       data-testid="checker-notes-input"
                       className="textarea"
-                      placeholder="Second-approver confirmation or return-to-review rationale..."
+                      placeholder="Second-approver confirmation, return-to-review, or overturn rationale..."
                       value={checkerNotes}
                       onChange={(e) => setCheckerNotes(e.target.value)}
                     />
@@ -614,7 +667,7 @@ export function AnalystQueueTab({
                   </div>
                 )}
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                   <button
                     type="button"
                     className="btn btn-reject btn-sm"
@@ -626,7 +679,7 @@ export function AnalystQueueTab({
                     }
                     onClick={() => handleCheckerDecision('confirm')}
                   >
-                    <CheckCircle size={14} />
+                    <CheckCircle size={13} />
                     {submittingAction === 'checker_confirm'
                       ? 'Confirming...'
                       : 'Confirm Reject'}
@@ -643,16 +696,33 @@ export function AnalystQueueTab({
                     }
                     onClick={() => handleCheckerDecision('return')}
                   >
-                    <RefreshCw size={14} />
+                    <RefreshCw size={13} />
                     {submittingAction === 'checker_return'
                       ? 'Returning...'
                       : 'Return to Review'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-approve btn-sm"
+                    data-testid="checker-overturn-btn"
+                    disabled={
+                      submittingAction !== null ||
+                      isSameAsMaker ||
+                      !trimmedCheckerId
+                    }
+                    onClick={() => handleCheckerDecision('reject')}
+                  >
+                    <CheckCircle size={13} />
+                    {submittingAction === 'checker_reject'
+                      ? 'Overturning...'
+                      : 'Overturn (Approve)'}
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="form-grid" style={{ marginBottom: 10 }}>
+            <div className="form-grid" style={{ marginBottom: 9 }}>
               <div className="form-field">
                 <label htmlFor="analyst-id-input" className="field-label">
                   Analyst ID
@@ -668,7 +738,7 @@ export function AnalystQueueTab({
 
               <div className="form-field">
                 <label htmlFor="ground-truth-select" className="field-label">
-                  Ground-Truth Label (For Learning Loop)
+                  Ground-Truth Label (Learning Loop)
                 </label>
                 <select
                   id="ground-truth-select"
@@ -703,9 +773,10 @@ export function AnalystQueueTab({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
-                fontSize: 12,
-                marginBottom: 12,
+                fontSize: 11.5,
+                marginBottom: 10,
                 cursor: 'pointer',
+                color: 'var(--text-secondary)',
               }}
             >
               <input
@@ -716,7 +787,7 @@ export function AnalystQueueTab({
               Mark as Agent Decision Override
             </label>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
               <button
                 type="button"
                 className="btn btn-approve"
@@ -724,7 +795,7 @@ export function AnalystQueueTab({
                 disabled={submittingAction !== null}
                 onClick={() => handleDecision('approve')}
               >
-                <CheckCircle size={15} />
+                <CheckCircle size={14} />
                 {submittingAction === 'approve' ? 'Submitting...' : 'Approve'}
               </button>
 
@@ -734,10 +805,21 @@ export function AnalystQueueTab({
                 data-testid="analyst-reject-btn"
                 disabled={submittingAction !== null}
                 onClick={() => handleDecision('reject')}
-                title="Rejections require second-approver Checker confirmation"
+                title="Rejections enter pending_checker until second-approver confirmation"
               >
-                <XCircle size={15} />
+                <XCircle size={14} />
                 {submittingAction === 'reject' ? 'Submitting...' : 'Reject'}
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                data-testid="analyst-recapture-btn"
+                disabled={submittingAction !== null}
+                onClick={() => handleDecision('re_capture')}
+              >
+                <RefreshCw size={14} />
+                {submittingAction === 're_capture' ? 'Routing...' : 'Re-Capture'}
               </button>
 
               <button
@@ -747,7 +829,7 @@ export function AnalystQueueTab({
                 disabled={submittingAction !== null}
                 onClick={() => handleDecision('escalate')}
               >
-                <AlertTriangle size={15} />
+                <AlertTriangle size={14} />
                 {submittingAction === 'escalate' ? 'Submitting...' : 'Escalate / Override'}
               </button>
             </div>
@@ -760,18 +842,18 @@ export function AnalystQueueTab({
   return (
     <div>
       {/* Filter Bar */}
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div className="card-body" style={{ padding: '12px 18px' }}>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="card-body" style={{ padding: '10px 14px' }}>
           <div className="filter-bar" style={{ marginBottom: 0 }}>
             <div className="filter-controls">
-              <label htmlFor="filter-status" className="field-label" style={{ marginRight: 4 }}>
-                Status:
+              <label htmlFor="filter-status" className="field-label" style={{ marginRight: 2 }}>
+                STATUS
               </label>
               <select
                 id="filter-status"
                 data-testid="filter-status"
                 className="select"
-                style={{ width: 160 }}
+                style={{ width: 155 }}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
               >
@@ -784,14 +866,18 @@ export function AnalystQueueTab({
                 <option value="resolved">Resolved</option>
               </select>
 
-              <label htmlFor="filter-product" className="field-label" style={{ marginLeft: 8, marginRight: 4 }}>
-                Product:
+              <label
+                htmlFor="filter-product"
+                className="field-label"
+                style={{ marginLeft: 8, marginRight: 2 }}
+              >
+                PRODUCT
               </label>
               <select
                 id="filter-product"
                 data-testid="filter-product"
                 className="select"
-                style={{ width: 170 }}
+                style={{ width: 165 }}
                 value={productFilter}
                 onChange={(e) => setProductFilter(e.target.value)}
               >
@@ -810,7 +896,7 @@ export function AnalystQueueTab({
                   className={`toggle-pill ${revealPii ? 'active-pii' : ''}`}
                   onClick={() => setRevealPii((v) => !v)}
                 >
-                  {revealPii ? <Eye size={14} /> : <EyeOff size={14} />}
+                  {revealPii ? <Eye size={13} /> : <EyeOff size={13} />}
                   Reveal PII: {revealPii ? 'ON' : 'OFF (Masked)'}
                 </button>
               ) : (
@@ -818,7 +904,7 @@ export function AnalystQueueTab({
                   className="pill pill-version"
                   title="Switch role to KYC Analyst to enable the Reveal PII toggle"
                 >
-                  <EyeOff size={13} />
+                  <EyeOff size={12} />
                   PII Masked (Switch to KYC Analyst to Reveal)
                 </span>
               )}
@@ -829,7 +915,7 @@ export function AnalystQueueTab({
                 onClick={fetchQueue}
                 disabled={loadingList}
               >
-                <RefreshCw size={13} className={loadingList ? 'spinner' : ''} />
+                <RefreshCw size={12} className={loadingList ? 'spinner' : ''} />
                 Refresh
               </button>
             </div>
@@ -848,9 +934,9 @@ export function AnalystQueueTab({
         <section className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">KYC Analyst Review Queue</h2>
+              <h2 className="card-title">Priority SLA Triage Queue</h2>
               <p className="card-subtitle">
-                Sorted by Priority (Critical → Low) and earliest SLA deadline • {sortedCases.length} cases shown
+                Sorted by Priority (Critical → Low) &amp; earliest SLA • {sortedCases.length} records
               </p>
             </div>
           </div>
@@ -858,7 +944,7 @@ export function AnalystQueueTab({
           <div className="table-scroll">
             {loadingList && cases.length === 0 ? (
               <div className="empty-state">
-                <Loader2 size={24} className="spinner" />
+                <Loader2 size={22} className="spinner" color="#38bdf8" />
                 <span>Loading analyst queue...</span>
               </div>
             ) : sortedCases.length === 0 ? (
@@ -897,7 +983,7 @@ export function AnalystQueueTab({
                       >
                         <td className="mono" style={{ fontWeight: 600 }}>
                           <div>{c.case_id}</div>
-                          <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
+                          <div style={{ fontSize: 9.5, color: 'var(--text-muted)' }}>
                             {c.priority.toUpperCase()}
                           </div>
                         </td>
@@ -920,7 +1006,7 @@ export function AnalystQueueTab({
                             {sla.label}
                           </span>
                         </td>
-                        <td className="mono" style={{ fontSize: 11.5 }}>
+                        <td className="mono" style={{ fontSize: 11 }}>
                           {c.cluster_id ? (
                             <span className="badge badge-high">{c.cluster_id}</span>
                           ) : (

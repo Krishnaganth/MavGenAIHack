@@ -2,8 +2,13 @@ import { AlertTriangle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { getSystemStatus, setActiveUserRole } from './api/client';
 import { AnalystQueueTab } from './components/AnalystQueueTab';
+import { GovernanceTab } from './components/GovernanceTab';
+import { GraphTab } from './components/GraphTab';
 import { Header } from './components/Header';
+import { LearningTab } from './components/LearningTab';
 import { OnboardingTab } from './components/OnboardingTab';
+import { PolicyTab } from './components/PolicyTab';
+import { RedTeamTab } from './components/RedTeamTab';
 import type { NavTab, SystemStatus, UserRole } from './types';
 
 export function App() {
@@ -12,6 +17,9 @@ export function App() {
   const [activeRole, setActiveRole] = useState<UserRole>('applicant');
   const [activeTab, setActiveTab] = useState<NavTab>('onboarding');
   const [queueRefreshSignal, setQueueRefreshSignal] = useState<number>(0);
+
+  const [graphClusterJump, setGraphClusterJump] = useState<string | null>(null);
+  const [queueCaseJump, setQueueCaseJump] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveUserRole(activeRole);
@@ -23,7 +31,9 @@ export function App() {
       setSystemStatus(status);
       setStatusError(null);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : 'Unable to reach /api/system/status');
+      setStatusError(
+        err instanceof Error ? err.message : 'Unable to reach /api/system/status'
+      );
     }
   }, []);
 
@@ -34,10 +44,16 @@ export function App() {
   const handleRoleChange = (role: UserRole) => {
     setActiveUserRole(role);
     setActiveRole(role);
-    if (role === 'kyc_analyst') {
-      setActiveTab('analyst_queue');
-    } else if (role === 'applicant') {
+    if (role === 'applicant') {
       setActiveTab('onboarding');
+    } else if (role === 'kyc_analyst') {
+      setActiveTab('analyst_queue');
+    } else if (role === 'fraud_risk_manager') {
+      setActiveTab('policy');
+    } else if (role === 'compliance_auditor') {
+      setActiveTab('governance');
+    } else if (role === 'model_risk') {
+      setActiveTab('learning');
     }
   };
 
@@ -45,6 +61,16 @@ export function App() {
     setQueueRefreshSignal((n) => n + 1);
     refreshStatus();
   }, [refreshStatus]);
+
+  const handleInspectCluster = useCallback((clusterId: string) => {
+    setGraphClusterJump(clusterId);
+    setActiveTab('graph');
+  }, []);
+
+  const handleOpenCaseInQueue = useCallback((caseId: string) => {
+    setQueueCaseJump(caseId);
+    setActiveTab('analyst_queue');
+  }, []);
 
   const isHeuristicMode =
     systemStatus?.heuristic_mode === true ||
@@ -65,8 +91,8 @@ export function App() {
         {isHeuristicMode && (
           <div className="banner-alert banner-warn" data-testid="heuristic-warning-banner">
             <span>
-              <AlertTriangle size={15} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-              <strong>Heuristic Mode Active:</strong> Pretrained ONNX vision weights are not loaded (`detector_mode: heuristic_only`). All risk scores are computed live using local CPU heuristics.
+              <AlertTriangle size={14} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+              <strong>Heuristic Mode Active:</strong> Pretrained ONNX vision weights are not loaded (<code>detector_mode: heuristic_only</code>). All risk scores are computed live using local CPU heuristics.
             </span>
           </div>
         )}
@@ -80,13 +106,55 @@ export function App() {
           </div>
         )}
 
-        {activeTab === 'onboarding' ? (
-          <OnboardingTab onScreeningComplete={handleQueueOrSessionMutated} />
-        ) : (
+        {activeTab === 'onboarding' && (
+          <OnboardingTab
+            onScreeningComplete={handleQueueOrSessionMutated}
+            onInspectCluster={handleInspectCluster}
+          />
+        )}
+
+        {activeTab === 'analyst_queue' && (
           <AnalystQueueTab
             activeRole={activeRole}
             refreshSignal={queueRefreshSignal}
+            initialCaseId={queueCaseJump}
             onQueueMutated={handleQueueOrSessionMutated}
+            onInspectCluster={handleInspectCluster}
+          />
+        )}
+
+        {activeTab === 'graph' && (
+          <GraphTab
+            initialClusterId={graphClusterJump}
+            onOpenCaseInQueue={handleOpenCaseInQueue}
+          />
+        )}
+
+        {activeTab === 'redteam' && (
+          <RedTeamTab
+            onScreeningComplete={handleQueueOrSessionMutated}
+            onInspectCluster={handleInspectCluster}
+          />
+        )}
+
+        {activeTab === 'policy' && (
+          <PolicyTab
+            activeRole={activeRole}
+            onPolicyMutated={refreshStatus}
+          />
+        )}
+
+        {activeTab === 'learning' && (
+          <LearningTab
+            activeRole={activeRole}
+            onModelPromoted={refreshStatus}
+          />
+        )}
+
+        {activeTab === 'governance' && (
+          <GovernanceTab
+            activeRole={activeRole}
+            onGovernanceMutated={refreshStatus}
           />
         )}
       </main>
@@ -96,10 +164,10 @@ export function App() {
           <span>
             <strong>SYNTHETIC PILOT PROTOTYPE — MOCK IDS ONLY.</strong> No real customer PII or regulatory certification.
           </span>
-          <span>
+          <span className="mono">
             {systemStatus
-              ? `Model ${systemStatus.active_model_version} • Detector: ${systemStatus.detector_mode} • Avg Latency: ${systemStatus.avg_latency_ms.toFixed(1)} ms`
-              : 'SentinelKYC Pilot UI'}
+              ? `MODEL ${systemStatus.active_model_version} • DETECTOR ${systemStatus.detector_mode} • AVG LATENCY ${systemStatus.avg_latency_ms.toFixed(1)} ms`
+              : 'SentinelKYC Command Center'}
           </span>
         </div>
       </footer>

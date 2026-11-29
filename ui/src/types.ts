@@ -26,6 +26,8 @@ export type CaseStatus =
 
 export type CasePriority = 'low' | 'medium' | 'high' | 'critical';
 
+export type PolicyStatus = 'active' | 'pending_approval' | 'archived';
+
 export type AttributionDirection = 'risk_increasing' | 'risk_decreasing' | 'neutral';
 
 export type UserRole =
@@ -35,7 +37,14 @@ export type UserRole =
   | 'compliance_auditor'
   | 'model_risk';
 
-export type NavTab = 'onboarding' | 'analyst_queue';
+export type NavTab =
+  | 'onboarding'
+  | 'analyst_queue'
+  | 'graph'
+  | 'redteam'
+  | 'policy'
+  | 'learning'
+  | 'governance';
 
 export interface SignalResult {
   detector_name: string;
@@ -232,4 +241,271 @@ export interface DemoScenario {
   product_type: ProductType;
   expected_risk_band: 'low' | 'medium' | 'high';
   highlights: string[];
+}
+
+/* ---------------- Phase 3 & 4 Contracts ---------------- */
+
+export type GraphNodeType =
+  | 'case'
+  | 'device'
+  | 'ip'
+  | 'phone'
+  | 'face_cluster'
+  | 'doc_template';
+
+export interface GraphNode {
+  node_id: string;
+  node_type: GraphNodeType;
+  label: string;
+  risk_score: number;
+  cluster_id?: string | null;
+  suspicious: boolean;
+  metadata: Record<string, unknown>;
+}
+
+export interface GraphEdge {
+  source: string;
+  target: string;
+  edge_type: string;
+  weight: number;
+  metadata: Record<string, unknown>;
+}
+
+export interface GraphClusterSummary {
+  cluster_id: string;
+  size?: number;
+  case_count?: number;
+  avg_risk?: number;
+  max_risk?: number;
+  shared_entities?: string[];
+  [key: string]: unknown;
+}
+
+export interface GraphResponse {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  suspicious_clusters: GraphClusterSummary[];
+  total_cases: number;
+  total_clusters: number;
+}
+
+export interface GraphNodeDetailResponse {
+  node: GraphNode;
+  neighbors: GraphNode[];
+  linked_cases: Array<Record<string, unknown>>;
+  cluster_summary?: Record<string, unknown> | null;
+  edges?: GraphEdge[];
+  [key: string]: unknown;
+}
+
+export interface EvalMetricsSnapshot {
+  model_version: string;
+  auc: number;
+  precision: number;
+  recall: number;
+  false_reject_rate: number;
+  accuracy: number;
+  eval_sample_count: number;
+  evaluated_at: string;
+}
+
+export interface ShiftedCaseProof {
+  case_id?: string;
+  before_p_fraud?: number;
+  after_p_fraud?: number;
+  before_action?: string;
+  after_action?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
+
+export interface LearningMetrics {
+  current_model_version: string;
+  champion_auc: number;
+  previous_auc: number;
+  before_metrics: EvalMetricsSnapshot;
+  after_metrics: EvalMetricsSnapshot;
+  total_feedback_count: number;
+  override_count: number;
+  last_retrain_at?: string | null;
+  champion_promoted: boolean;
+  history: EvalMetricsSnapshot[];
+  example_shifted_case?: ShiftedCaseProof | null;
+}
+
+export interface RetrainResponse {
+  promoted: boolean;
+  candidate_version: string;
+  champion_version: string;
+  candidate_metrics: EvalMetricsSnapshot;
+  champion_metrics: EvalMetricsSnapshot;
+  reason: string;
+  shifted_cases: ShiftedCaseProof[];
+}
+
+export interface PolicyRule {
+  rule_id: string;
+  name: string;
+  description: string;
+  feature: string;
+  operator: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq';
+  threshold: number;
+  action: DecisionAction;
+  enabled: boolean;
+}
+
+export interface ProductCostMatrix {
+  missed_fraud: number;
+  false_reject: number;
+  manual_review: number;
+  recapture: number;
+  live_agent_call: number;
+}
+
+export interface PolicyThresholds {
+  approve_below: number;
+  recapture_below: number;
+  live_agent_below: number;
+  human_review_below: number;
+  uncertainty_escalation_threshold: number;
+}
+
+export interface Policy {
+  version: string;
+  product_type: ProductType;
+  thresholds: PolicyThresholds;
+  cost_weights: ProductCostMatrix;
+  rules: PolicyRule[];
+  status: PolicyStatus;
+  shadow_mode: boolean;
+  extension_notes?: string | null;
+  created_by: string;
+  approved_by?: string | null;
+  created_at: string;
+  approved_at?: string | null;
+}
+
+export interface PolicySimulationRequest {
+  product_type: ProductType;
+  thresholds: PolicyThresholds;
+  cost_weights: ProductCostMatrix;
+}
+
+export interface PolicySimulationResponse {
+  fraud_caught_rate: number;
+  false_reject_rate: number;
+  manual_review_rate: number;
+  expected_net_cost: number;
+  evaluated_count: number;
+}
+
+export interface PolicyUpdateRequest {
+  product_type: ProductType;
+  thresholds: PolicyThresholds;
+  cost_weights: ProductCostMatrix;
+  rules: PolicyRule[];
+  shadow_mode: boolean;
+  created_by: string;
+  notes?: string | null;
+}
+
+export interface PolicyApprovalRequest {
+  approved_by: string;
+  decision: 'approve' | 'reject';
+  notes: string;
+}
+
+export interface BusinessAssumptions {
+  monthly_applications: number;
+  avg_fraud_loss_inr: number;
+  manual_review_cost_inr: number;
+  false_reject_lost_ltv_inr: number;
+  baseline_manual_review_rate: number;
+  baseline_fraud_catch_rate: number;
+  baseline_false_reject_rate: number;
+  baseline_avg_decision_sec: number;
+  is_illustrative: boolean;
+}
+
+export interface BusinessMetrics {
+  assumptions: BusinessAssumptions;
+  baseline: Record<string, number>;
+  sentinel_system: Record<string, number>;
+  delta: Record<string, number>;
+  note: string;
+}
+
+export interface ModelCard {
+  model_name: string;
+  model_version: string;
+  purpose: string;
+  architecture: string;
+  training_data_summary: string;
+  eval_metrics: EvalMetricsSnapshot;
+  detector_mode: DetectorMode;
+  known_limits: string[];
+  failure_modes: string[];
+  ethical_and_privacy_notes: string[];
+  regulatory_context_note: string;
+  updated_at: string;
+}
+
+export interface AuditLogEntry {
+  log_id: string;
+  timestamp: string;
+  event_type: string;
+  actor_id: string;
+  actor_role: string;
+  entity_type: string;
+  entity_id: string;
+  payload_hash: string;
+  summary: string;
+  details: Record<string, unknown>;
+}
+
+export interface SegmentFairnessMetric {
+  segment_axis: 'lighting' | 'device_class' | 'region';
+  segment_value: string;
+  sample_count: number;
+  false_reject_rate: number;
+  approval_rate: number;
+  avg_p_fraud: number;
+  alert: boolean;
+}
+
+export interface DriftAlert {
+  alert_id: string;
+  alert_type: 'score_drift' | 'fraud_spike' | 'fairness_gap';
+  severity: 'info' | 'warning' | 'critical';
+  message: string;
+  metric_value: number;
+  threshold: number;
+  triggered_at: string;
+}
+
+export interface FairnessDriftResponse {
+  segments: SegmentFairnessMetric[];
+  alerts: DriftAlert[];
+  current_mean_p_fraud: number;
+  baseline_mean_p_fraud: number;
+  recent_fraud_rate: number;
+  checked_at: string;
+}
+
+export interface WebhookConfig {
+  webhook_id: string;
+  url: string;
+  events: string[];
+  enabled: boolean;
+  secret_masked?: string | null;
+  created_at: string;
+}
+
+export interface RetentionConfig {
+  raw_pii_retention_days: number;
+  audit_log_retention_days: number;
+  mask_pii_in_ui: boolean;
+  mask_pii_in_logs: boolean;
+  updated_by: string;
+  updated_at: string;
 }

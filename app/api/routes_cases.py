@@ -234,6 +234,64 @@ def submit_case_feedback(
 
     if prop_label is not None:
         propagated_case_ids = LinkAnalyzer(repo).apply_feedback_propagation(case_id, prop_label)
+        orchestrator = getattr(request.app.state, "orchestrator", None)
+        if orchestrator is not None and propagated_case_ids:
+            shifted_records: list[dict[str, Any]] = []
+            for peer_cid in propagated_case_ids[:25]:
+                if peer_cid == case_id:
+                    continue
+                before_peer = repo.get_case(peer_cid)
+                if before_peer is None:
+                    continue
+                before_p = before_peer.decision.p_fraud
+                before_act = before_peer.decision.action.value
+                after_peer = orchestrator.rescore_case(peer_cid, persist=True)
+                if after_peer is None:
+                    continue
+                after_p = after_peer.decision.p_fraud
+                delta = round(after_p - before_p, 4)
+                if abs(delta) >= 0.01:
+                    shifted_records.append(
+                        {
+                            "case_id": peer_cid,
+                            "source_case_id": case_id,
+                            "cluster_id": after_peer.cluster_id,
+                            "before_p_fraud": before_p,
+                            "after_p_fraud": after_p,
+                            "delta": delta,
+                            "before_action": before_act,
+                            "after_action": after_peer.decision.action.value,
+                            "propagated_neighbor_risk": round(
+                                float(repo.get_case_propagated_risk(peer_cid) or 0.0), 4
+                            ),
+                            "reason": (
+                                f"Analyst feedback ({feedback.action}, label={prop_label}) on {case_id} "
+                                "propagated across linked cluster"
+                            ),
+                        }
+                    )
+
+            if shifted_records:
+                shifted_records.sort(key=lambda x: float(x["delta"]), reverse=(prop_label == 1))
+                best_shift = shifted_records[0]
+                repo.append_audit_log(
+                    event_type="feedback_propagation",
+                    actor_id=feedback.analyst_id,
+                    actor_role="kyc_analyst",
+                    entity_type="case",
+                    entity_id=best_shift["case_id"],
+                    summary=(
+                        f"Neighbor risk propagation from {case_id} shifted {best_shift['case_id']} "
+                        f"p_fraud {best_shift['before_p_fraud']:.3f} -> {best_shift['after_p_fraud']:.3f} "
+                        f"({best_shift['delta']:+.3f})."
+                    ),
+                    details={
+                        "source_case_id": case_id,
+                        "propagated_label": prop_label,
+                        "shifted_cases": shifted_records[:10],
+                        "example_shifted_case": best_shift,
+                    },
+                )
 
     final_case = repo.get_case(case_id) or updated
     return CaseActionResponse(

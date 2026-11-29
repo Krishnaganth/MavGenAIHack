@@ -12,9 +12,13 @@ import { ScreeningResultCard } from './ScreeningResultCard';
 
 interface OnboardingTabProps {
   onScreeningComplete: () => void;
+  onInspectCluster?: (clusterId: string) => void;
 }
 
-export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
+export function OnboardingTab({
+  onScreeningComplete,
+  onInspectCluster,
+}: OnboardingTabProps) {
   const [productType, setProductType] = useState<ProductType>('savings_account');
   const [applicantName, setApplicantName] = useState('Aarav Mehta');
   const [dob, setDob] = useState('1994-06-15');
@@ -132,8 +136,8 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
           <div className="card-header">
             <div>
               <h2 className="card-title">
-                <ShieldCheck size={16} color="#1d4ed8" />
-                Digital KYC Onboarding Session
+                <ShieldCheck size={15} color="#38bdf8" />
+                Live Onboarding Session Intake
               </h2>
               <p className="card-subtitle">
                 Synthetic mock identities only — live R1-R4 screening via POST /api/sessions
@@ -145,8 +149,8 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
               className="btn btn-secondary btn-sm"
               onClick={handleFillSyntheticSample}
             >
-              <Wand2 size={13} />
-              Synthetic Mock Preset
+              <Wand2 size={12} />
+              Synthetic Preset
             </button>
           </div>
 
@@ -191,7 +195,7 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
                 <input
                   id="dob"
                   data-testid="input-dob"
-                  className="input"
+                  className="input mono"
                   type="text"
                   required
                   placeholder="YYYY-MM-DD"
@@ -283,7 +287,7 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
                 </label>
                 <input
                   id="region"
-                  className="input"
+                  className="input mono"
                   type="text"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
@@ -304,7 +308,7 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
               onIdImageChange={setIdImageB64}
             />
 
-            <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <div style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
               <button
                 type="submit"
                 className="btn btn-primary"
@@ -313,12 +317,12 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
               >
                 {submitting ? (
                   <>
-                    <Loader2 size={16} className="spinner" />
+                    <Loader2 size={14} className="spinner" />
                     Screening Session...
                   </>
                 ) : (
                   <>
-                    <Send size={15} />
+                    <Send size={14} />
                     Submit Onboarding Session
                   </>
                 )}
@@ -333,6 +337,7 @@ export function OnboardingTab({ onScreeningComplete }: OnboardingTabProps) {
           loading={isScreening}
           uploadedSelfieB64={resultMedia.selfie}
           uploadedIdB64={resultMedia.idImg}
+          onInspectCluster={onInspectCluster}
         />
       </div>
     </div>

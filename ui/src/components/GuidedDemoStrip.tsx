@@ -1,4 +1,4 @@
-import { Play, RefreshCw, Sparkles } from 'lucide-react';
+import { Play, RefreshCw, Terminal } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { getDemoScenarios } from '../api/client';
 import type { DemoScenario } from '../types';
@@ -41,11 +41,11 @@ export function GuidedDemoStrip({
       <div className="card-header">
         <div>
           <h2 className="card-title">
-            <Sparkles size={16} color="#1d4ed8" />
-            Guided Live Pipeline Demos (3 Synthetic Scenarios)
+            <Terminal size={15} color="#38bdf8" />
+            Live Pipeline Scenario Triggers (3 Synthetic Benchmarks)
           </h2>
           <p className="card-subtitle">
-            Each scenario runs the real R1-R4 detection, graph velocity, fusion, and Shapley pipeline live via POST /api/demo/run/&#123;scenario_id&#125;.
+            Executes live R1-R4 detection, graph velocity, calibrated fusion &amp; exact coalition Shapley via POST /api/demo/run/&#123;scenario_id&#125;
           </p>
         </div>
 
@@ -55,8 +55,8 @@ export function GuidedDemoStrip({
           onClick={loadScenarios}
           disabled={loading}
         >
-          <RefreshCw size={13} className={loading ? 'spinner' : ''} />
-          Reload Scenarios
+          <RefreshCw size={12} className={loading ? 'spinner' : ''} />
+          Reload
         </button>
       </div>
 
@@ -68,9 +68,9 @@ export function GuidedDemoStrip({
         )}
 
         {loading && scenarios.length === 0 && (
-          <div className="empty-state" style={{ padding: 18 }}>
-            <RefreshCw size={20} className="spinner" />
-            <span>Loading guided scenarios from backend...</span>
+          <div className="empty-state" style={{ padding: 14 }}>
+            <RefreshCw size={18} className="spinner" />
+            <span>Loading telemetry scenarios...</span>
           </div>
         )}
 
@@ -97,7 +97,7 @@ export function GuidedDemoStrip({
                 >
                   <div className="demo-btn-top">
                     <span className="demo-btn-title">
-                      {idx + 1}. {sc.title}
+                      0{idx + 1} / {sc.title}
                     </span>
                     <span className={`badge ${bandClass}`}>
                       {sc.expected_risk_band} risk
@@ -119,15 +119,18 @@ export function GuidedDemoStrip({
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 6,
-                      fontSize: 12,
+                      gap: 5,
+                      fontSize: 11,
                       fontWeight: 700,
-                      color: '#1d4ed8',
+                      color: '#38bdf8',
                       marginTop: 'auto',
+                      fontFamily: 'var(--font-mono)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
                     }}
                   >
-                    <Play size={13} />
-                    {isRunning ? 'Running Live Pipeline...' : 'Run Live Screening'}
+                    <Play size={11} />
+                    {isRunning ? 'Executing Pipeline...' : 'Execute Live Screening'}
                   </div>
                 </button>
               );

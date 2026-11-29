@@ -387,6 +387,11 @@ class SessionOrchestrator:
                 "p_fraud": p_fraud,
                 "uncertainty": uncertainty,
                 "action": decision.action.value,
+                "shadow_would_have_done": (
+                    decision.shadow_would_have_done.value
+                    if decision.shadow_would_have_done
+                    else None
+                ),
                 "guardrails": guardrails.triggered_rules,
                 "model_version": decision.model_version,
                 "policy_version": decision.policy_version,
