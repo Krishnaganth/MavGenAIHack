@@ -254,7 +254,7 @@ export function GovernanceTab({
                     business?.delta.total_savings_inr
                 )}
               </span>
-              <span className="kpi-delta">Illustrative pilot ROI delta</span>
+              <span className="kpi-delta">Projected monthly ROI delta</span>
             </div>
             <div className="kpi-tile">
               <span className="kpi-label">Fraud Loss Prevented</span>
@@ -306,7 +306,7 @@ export function GovernanceTab({
             <section className="card">
               <div className="card-header">
                 <div>
-                  <h2 className="card-title">Editable Pilot Assumptions (Illustrative)</h2>
+                  <h2 className="card-title">ROI Simulation Parameters</h2>
                   <p className="card-subtitle">
                     {business?.note ?? 'Update parameters and recompute via PUT /api/business/assumptions'}
                   </p>

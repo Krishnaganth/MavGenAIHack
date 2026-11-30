@@ -29,9 +29,29 @@ import type {
 } from '../types';
 
 let currentActiveRole: UserRole = 'applicant';
+let authTokenProvider: (() => Promise<string | null>) | null = null;
 
 export function setActiveUserRole(role: UserRole): void {
   currentActiveRole = role;
+}
+
+export function setAuthTokenProvider(
+  provider: (() => Promise<string | null>) | null
+): void {
+  authTokenProvider = provider;
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  if (!authTokenProvider) return {};
+  try {
+    const token = await authTokenProvider();
+    if (token) {
+      return { Authorization: `Bearer ${token}` };
+    }
+  } catch {
+    // Ignore token retrieval failures and proceed without bearer header
+  }
+  return {};
 }
 
 export class ApiError extends Error {
@@ -71,11 +91,13 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch(url, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
       'X-User-Role': currentActiveRole,
+      ...authHeaders,
       ...(init?.headers ?? {}),
     },
   });
@@ -121,10 +143,12 @@ export async function submitSessionUpload(
   formData: FormData,
   userRole?: UserRole
 ): Promise<SessionSubmitResponse> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch('/api/sessions/upload', {
     method: 'POST',
     headers: {
       'X-User-Role': userRole ?? currentActiveRole,
+      ...authHeaders,
     },
     body: formData,
   });
@@ -229,9 +253,11 @@ export function getReportPdfUrl(caseId: string): string {
 }
 
 export async function downloadReportJson(caseId: string, userRole?: UserRole): Promise<void> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch(getReportJsonUrl(caseId), {
     headers: {
       'X-User-Role': userRole ?? currentActiveRole,
+      ...authHeaders,
     },
   });
   if (!response.ok) {
@@ -242,9 +268,11 @@ export async function downloadReportJson(caseId: string, userRole?: UserRole): P
 }
 
 export async function downloadReportPdf(caseId: string, userRole?: UserRole): Promise<void> {
+  const authHeaders = await getAuthHeaders();
   const response = await fetch(getReportPdfUrl(caseId), {
     headers: {
       'X-User-Role': userRole ?? currentActiveRole,
+      ...authHeaders,
     },
   });
   if (!response.ok) {

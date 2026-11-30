@@ -58,13 +58,13 @@ export function ShapleyChart({ attributions }: ShapleyChartProps) {
                 <div className="diverging-center" />
                 {isRiskIncreasing && val !== 0 && (
                   <div
-                    className="diverging-bar-pos"
+                    className="diverging-bar-pos shapley-bar-fill"
                     style={{ width: `${Math.max(2, pctWidth)}%` }}
                   />
                 )}
                 {isRiskDecreasing && val !== 0 && (
                   <div
-                    className="diverging-bar-neg"
+                    className="diverging-bar-neg shapley-bar-fill"
                     style={{ width: `${Math.max(2, pctWidth)}%` }}
                   />
                 )}

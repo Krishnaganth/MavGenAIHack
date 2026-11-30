@@ -6,17 +6,22 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-import cv2
 import numpy as np
+from PIL import Image
 
 from app.contracts.detector_interface import BaseDetector, DetectorInput
 from app.contracts.schemas import DetectorCategory, DetectorMode, SignalResult
 from app.detectors.registry import (
     DEFAULT_MODELS_DIR,
+    HAS_CV2,
     _get_haar_cascade,
+    bgr_to_gray,
+    cv2,
     decode_frames_from_payload,
     detect_primary_face,
     is_onnxruntime_available,
+    resize_image,
+    sobel_gradients,
 )
 
 
@@ -60,14 +65,15 @@ class LivenessDetector(BaseDetector):
             except Exception:  # noqa: BLE001
                 self._ort_session = None
 
-        try:
-            net = cv2.dnn.readNetFromONNX(str(self._antispoof_path))
-            if not net.empty():
-                self._cv_net = net
-                self._antispoof_backend = "cv2_dnn"
-                return
-        except Exception:  # noqa: BLE001
-            self._cv_net = None
+        if HAS_CV2:
+            try:
+                net = cv2.dnn.readNetFromONNX(str(self._antispoof_path))
+                if not net.empty():
+                    self._cv_net = net
+                    self._antispoof_backend = "cv2_dnn"
+                    return
+            except Exception:  # noqa: BLE001
+                self._cv_net = None
 
         self._antispoof_backend = "none"
 
@@ -108,7 +114,7 @@ class LivenessDetector(BaseDetector):
             except Exception:  # noqa: BLE001
                 pass
 
-        crop = cv2.resize(frame[y1:y2, x1:x2], (in_w, in_h), interpolation=cv2.INTER_LINEAR)
+        crop = resize_image(frame[y1:y2, x1:x2], (in_w, in_h))
         blob = crop.astype(np.float32) / 255.0
         blob = np.transpose(blob, (2, 0, 1))[None, ...]  # NCHW
 
@@ -155,7 +161,7 @@ class LivenessDetector(BaseDetector):
         if ex2 <= ex1 + 8 or ey2 <= ey1 + 6:
             return 0.5
 
-        eye_band = cv2.cvtColor(frame[ey1:ey2, ex1:ex2], cv2.COLOR_BGR2GRAY)
+        eye_band = bgr_to_gray(frame[ey1:ey2, ex1:ex2])
         eye_clf = _get_haar_cascade("haarcascade_eye.xml")
         if eye_clf is not None:
             try:
@@ -189,9 +195,9 @@ class LivenessDetector(BaseDetector):
         self, frame: np.ndarray
     ) -> tuple[float, float, float, float]:
         """Compute (moire_score, glare_score, glare_ratio, bezel_score) from pixels."""
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        gray = bgr_to_gray(frame)
         # 1. 2D FFT periodic Moire peak analysis on 256x256 center-cropped/resized gray
-        small = cv2.resize(gray, (256, 256), interpolation=cv2.INTER_AREA).astype(np.float32)
+        small = resize_image(gray, (256, 256)).astype(np.float32)
         small -= float(np.mean(small))
         win = np.outer(np.hanning(256), np.hanning(256)).astype(np.float32)
         spec = np.fft.fftshift(np.fft.fft2(small * win))
@@ -222,42 +228,50 @@ class LivenessDetector(BaseDetector):
             moire_score = 0.0
 
         # 2. HSV specular highlight glare cluster ratio
-        hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
-        glare_mask = ((hsv[:, :, 2] > 245) & (hsv[:, :, 1] < 35)).astype(np.uint8)
-        glare_ratio = float(np.mean(glare_mask))
-        # Connected bright clusters (screen reflection) vs tiny specular dots
-        num_labels, _, stats, _ = cv2.connectedComponentsWithStats(glare_mask, connectivity=8)
-        large_glare_area = 0
-        for lbl in range(1, num_labels):
-            area = int(stats[lbl, cv2.CC_STAT_AREA])
-            if area >= max(24, int(0.0015 * gray.size)):
-                large_glare_area += area
-        large_glare_ratio = large_glare_area / max(1, gray.size)
+        if HAS_CV2:
+            hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+            glare_mask = ((hsv[:, :, 2] > 245) & (hsv[:, :, 1] < 35)).astype(np.uint8)
+            glare_ratio = float(np.mean(glare_mask))
+            # Connected bright clusters (screen reflection) vs tiny specular dots
+            num_labels, _, stats, _ = cv2.connectedComponentsWithStats(glare_mask, connectivity=8)
+            large_glare_area = 0
+            for lbl in range(1, num_labels):
+                area = int(stats[lbl, cv2.CC_STAT_AREA])
+                if area >= max(24, int(0.0015 * gray.size)):
+                    large_glare_area += area
+            large_glare_ratio = large_glare_area / max(1, gray.size)
+        else:
+            hsv = np.asarray(Image.fromarray(frame[:, :, ::-1]).convert("HSV"))
+            glare_mask = ((hsv[:, :, 2] > 245) & (hsv[:, :, 1] < 35)).astype(np.uint8)
+            glare_ratio = float(np.mean(glare_mask))
+            large_glare_ratio = glare_ratio if glare_ratio >= 0.004 else 0.0
         glare_score = float(
             np.clip(0.55 * (glare_ratio / 0.08) + 0.45 * (large_glare_ratio / 0.04), 0.0, 1.0)
         )
 
-        # 3. Straight screen bezel lines via Canny + HoughLinesP
-        scale_w = 320
-        scale_h = max(64, int(round(gray.shape[0] * (scale_w / max(1, gray.shape[1])))))
-        resized = cv2.resize(gray, (scale_w, scale_h), interpolation=cv2.INTER_AREA)
-        edges = cv2.Canny(resized, 60, 160)
-        lines = cv2.HoughLinesP(
-            edges,
-            rho=1,
-            theta=np.pi / 180.0,
-            threshold=55,
-            minLineLength=int(scale_w * 0.35),
-            maxLineGap=10,
-        )
-        axis_aligned = 0
-        if lines is not None:
-            for line in np.asarray(lines).reshape(-1, 4):
-                x1, y1, x2, y2 = [int(v) for v in line]
-                angle = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
-                if angle <= 7.0 or abs(angle - 90.0) <= 7.0 or abs(angle - 180.0) <= 7.0:
-                    axis_aligned += 1
-        bezel_score = float(np.clip(axis_aligned / 4.0, 0.0, 1.0))
+        # 3. Straight screen bezel lines via Canny + HoughLinesP (OpenCV when available)
+        bezel_score = 0.0
+        if HAS_CV2:
+            scale_w = 320
+            scale_h = max(64, int(round(gray.shape[0] * (scale_w / max(1, gray.shape[1])))))
+            resized = cv2.resize(gray, (scale_w, scale_h), interpolation=cv2.INTER_AREA)
+            edges = cv2.Canny(resized, 60, 160)
+            lines = cv2.HoughLinesP(
+                edges,
+                rho=1,
+                theta=np.pi / 180.0,
+                threshold=55,
+                minLineLength=int(scale_w * 0.35),
+                maxLineGap=10,
+            )
+            axis_aligned = 0
+            if lines is not None:
+                for line in np.asarray(lines).reshape(-1, 4):
+                    x1, y1, x2, y2 = [int(v) for v in line]
+                    angle = abs(np.degrees(np.arctan2(y2 - y1, x2 - x1)))
+                    if angle <= 7.0 or abs(angle - 90.0) <= 7.0 or abs(angle - 180.0) <= 7.0:
+                        axis_aligned += 1
+            bezel_score = float(np.clip(axis_aligned / 4.0, 0.0, 1.0))
 
         return moire_score, glare_score, glare_ratio, bezel_score
 
@@ -273,8 +287,13 @@ class LivenessDetector(BaseDetector):
             return 0.0
 
         face = frame[y1:y2, x1:x2]
-        ycrcb = cv2.cvtColor(face, cv2.COLOR_BGR2YCrCb).astype(np.float32)
-        gray = cv2.cvtColor(face, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        if HAS_CV2:
+            ycrcb = cv2.cvtColor(face, cv2.COLOR_BGR2YCrCb).astype(np.float32)
+        else:
+            # Pillow YCbCr channels are [Y, Cb, Cr]; reorder to [Y, Cr, Cb]
+            ycbcr = np.asarray(Image.fromarray(face[:, :, ::-1]).convert("YCbCr"), dtype=np.float32)
+            ycrcb = ycbcr[:, :, [0, 2, 1]]
+        gray = bgr_to_gray(face).astype(np.float32)
         h, w = gray.shape
 
         yy, xx = np.ogrid[:h, :w]
@@ -297,8 +316,7 @@ class LivenessDetector(BaseDetector):
         chroma_score = float(np.clip(max(0.0, chroma_dist - 4.0) / 18.0, 0.0, 1.0))
 
         # Edge gradient halo along the 55%-72% blending oval relative to inner face
-        gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-        gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+        gx, gy = sobel_gradients(gray)
         grad = np.hypot(gx, gy)
         inner_grad = float(np.mean(grad[inner_mask]))
         seam_grad = float(np.mean(grad[seam_band])) if np.any(seam_band) else inner_grad
@@ -373,14 +391,39 @@ class LivenessDetector(BaseDetector):
             face_roi = frame[max(0, y) : min(fh, y + bh), max(0, x) : min(fw, x + bw)]
             if face_roi.size == 0:
                 face_roi = frame
-            face_gray = cv2.cvtColor(face_roi, cv2.COLOR_BGR2GRAY)
-            lap_vars.append(float(cv2.Laplacian(face_gray, cv2.CV_64F).var()))
-            face_crops_gray.append(cv2.resize(face_gray, (64, 64), interpolation=cv2.INTER_AREA))
+            face_gray = bgr_to_gray(face_roi)
+            if HAS_CV2:
+                lap_vars.append(float(cv2.Laplacian(face_gray, cv2.CV_64F).var()))
+            else:
+                fg = face_gray.astype(np.float64)
+                if fg.shape[0] >= 3 and fg.shape[1] >= 3:
+                    lap = (
+                        fg[:-2, 1:-1] + fg[2:, 1:-1] + fg[1:-1, :-2] + fg[1:-1, 2:]
+                        - 4.0 * fg[1:-1, 1:-1]
+                    )
+                    lap_vars.append(float(np.var(lap)))
+                else:
+                    lap_vars.append(0.0)
+            face_crops_gray.append(resize_image(face_gray, (64, 64)))
 
-            hsv_roi = cv2.cvtColor(face_roi, cv2.COLOR_BGR2HSV)
-            hist = cv2.calcHist([hsv_roi], [0, 1], None, [16, 16], [0, 180, 0, 256])
-            cv2.normalize(hist, hist, alpha=1.0, norm_type=cv2.NORM_L1)
-            face_hists.append(hist.astype(np.float32))
+            if HAS_CV2:
+                hsv_roi = cv2.cvtColor(face_roi, cv2.COLOR_BGR2HSV)
+                hist = cv2.calcHist([hsv_roi], [0, 1], None, [16, 16], [0, 180, 0, 256])
+                cv2.normalize(hist, hist, alpha=1.0, norm_type=cv2.NORM_L1)
+                face_hists.append(hist.astype(np.float32))
+            else:
+                hsv_roi = np.asarray(Image.fromarray(face_roi[:, :, ::-1]).convert("HSV"))
+                hist, _, _ = np.histogram2d(
+                    hsv_roi[:, :, 0].ravel(),
+                    hsv_roi[:, :, 1].ravel(),
+                    bins=[16, 16],
+                    range=[[0, 256], [0, 256]],
+                )
+                hist_f = hist.astype(np.float32)
+                s_h = float(np.sum(hist_f))
+                if s_h > 0:
+                    hist_f /= s_h
+                face_hists.append(hist_f)
 
             eye_ratios.append(self._compute_eye_open_ratio(frame, bbox))
             m_score, g_score, g_ratio, b_score = self._compute_moire_glare_bezel(frame)
@@ -415,10 +458,18 @@ class LivenessDetector(BaseDetector):
                 for i in range(1, len(face_crops_gray))
             ]
             motion_mad = float(np.mean(frame_diffs))
-            hist_corrs = [
-                float(cv2.compareHist(face_hists[i], face_hists[i - 1], cv2.HISTCMP_CORREL))
-                for i in range(1, len(face_hists))
-            ]
+            if HAS_CV2:
+                hist_corrs = [
+                    float(cv2.compareHist(face_hists[i], face_hists[i - 1], cv2.HISTCMP_CORREL))
+                    for i in range(1, len(face_hists))
+                ]
+            else:
+                hist_corrs = []
+                for i in range(1, len(face_hists)):
+                    a = face_hists[i].ravel() - float(np.mean(face_hists[i]))
+                    b = face_hists[i - 1].ravel() - float(np.mean(face_hists[i - 1]))
+                    denom = float(np.linalg.norm(a) * np.linalg.norm(b))
+                    hist_corrs.append(float(np.dot(a, b) / denom) if denom > 1e-8 else 1.0)
             mean_corr = float(np.clip(np.mean(hist_corrs), 0.0, 1.0))
             corr_std = float(np.std(hist_corrs))
             # Erratic flicker lowers consistency; completely identical frames (<0.5 MAD) indicate static replay

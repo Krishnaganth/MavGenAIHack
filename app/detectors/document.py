@@ -11,17 +11,21 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Optional
 
-import cv2
 import numpy as np
-from PIL import ExifTags, Image
+from PIL import ExifTags, Image, ImageFilter
 from rapidfuzz import fuzz
 
 from app.contracts.detector_interface import BaseDetector, DetectorInput
 from app.contracts.schemas import DetectorCategory, DetectorMode, SignalResult
 from app.detectors.registry import (
     DEFAULT_MODELS_DIR,
+    HAS_CV2,
+    bgr_to_gray,
+    cv2,
     decode_image_bytes,
     is_onnxruntime_available,
+    resize_image,
+    sobel_gradients,
 )
 
 # Canonical Verhoeff algorithm tables (Dihedral group D5)
@@ -168,7 +172,7 @@ class DocumentForensicsDetector(BaseDetector):
         self, raw_bytes: bytes, bgr: np.ndarray
     ) -> tuple[str, dict[str, float], np.ndarray, float]:
         """Compute Error Level Analysis residual, base64 PNG heatmap, and tamper score."""
-        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        rgb = bgr[:, :, ::-1].copy()
         pil_orig = Image.fromarray(rgb)
         buf = BytesIO()
         pil_orig.save(buf, format="JPEG", quality=90)
@@ -211,9 +215,19 @@ class DocumentForensicsDetector(BaseDetector):
 
         # Generate scaled heatmap PNG (base64)
         scaled = np.clip(diff_gray * 12.0, 0, 255).astype(np.uint8)
-        heatmap_bgr = cv2.applyColorMap(scaled, cv2.COLORMAP_JET)
-        ok, enc = cv2.imencode(".png", heatmap_bgr)
-        heatmap_b64 = base64.b64encode(enc.tobytes()).decode("ascii") if ok else ""
+        if HAS_CV2:
+            heatmap_bgr = cv2.applyColorMap(scaled, cv2.COLORMAP_JET)
+            ok, enc = cv2.imencode(".png", heatmap_bgr)
+            heatmap_b64 = base64.b64encode(enc.tobytes()).decode("ascii") if ok else ""
+        else:
+            t = scaled.astype(np.float32) / 255.0
+            r_ch = np.clip(1.5 - np.abs(4.0 * t - 3.0), 0.0, 1.0)
+            g_ch = np.clip(1.5 - np.abs(4.0 * t - 2.0), 0.0, 1.0)
+            b_ch = np.clip(1.5 - np.abs(4.0 * t - 1.0), 0.0, 1.0)
+            heatmap_rgb = (np.stack([r_ch, g_ch, b_ch], axis=-1) * 255.0).astype(np.uint8)
+            hbuf = BytesIO()
+            Image.fromarray(heatmap_rgb).save(hbuf, format="PNG")
+            heatmap_b64 = base64.b64encode(hbuf.getvalue()).decode("ascii")
 
         # Combine localized spike, relative differential-compression spike, and smooth-drop anomaly
         ela_score = float(
@@ -313,7 +327,7 @@ class DocumentForensicsDetector(BaseDetector):
 
         # Morphological text-box fallback for layout/background discontinuity if OCR didn't produce boxes
         boxes_for_layout = [b for b, _, _ in ocr_items]
-        if not boxes_for_layout:
+        if not boxes_for_layout and HAS_CV2:
             gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
             thr = cv2.adaptiveThreshold(
                 gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 21, 10
@@ -328,6 +342,8 @@ class DocumentForensicsDetector(BaseDetector):
                     boxes_for_layout.append([bx, by, bx + bw, by + bh])
 
         reasons: list[str] = []
+        if not boxes_for_layout and not HAS_CV2:
+            return ocr_items, 0.5, 0.0, [], used_ocr
         if len(boxes_for_layout) == 0:
             reasons.append("No readable text layout regions detected on ID image")
             return ocr_items, 0.15, 0.0, reasons, used_ocr
@@ -359,7 +375,7 @@ class DocumentForensicsDetector(BaseDetector):
         mean_row_jitter = float(np.mean(row_jitters)) if row_jitters else 0.0
 
         # Local background brightness & ELA discontinuity around interior text boxes (detects spliced text patches)
-        gray_img = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        gray_img = bgr_to_gray(bgr).astype(np.float32)
         h_img, w_img = gray_img.shape
         interior_boxes = [b for b in boxes_for_layout if b[1] >= int(0.18 * h_img) and b[3] <= int(0.84 * h_img)]
         splice_boxes = interior_boxes if interior_boxes else boxes_for_layout
@@ -418,23 +434,28 @@ class DocumentForensicsDetector(BaseDetector):
 
     def _compute_ai_generated_score(self, bgr: np.ndarray) -> tuple[float, list[str]]:
         """Detect AI-synthesized ID cards via FFT spectral roll-off & sensor noise residual."""
-        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        gray = bgr_to_gray(bgr).astype(np.float32)
         h, w = gray.shape
         if max(h, w) > 1024:
             scale = 1024.0 / float(max(h, w))
-            gray = cv2.resize(
+            gray = resize_image(
                 gray,
                 (max(64, int(w * scale)), max(64, int(h * scale))),
-                interpolation=cv2.INTER_AREA,
-            )
+            ).astype(np.float32)
             h, w = gray.shape
 
         # 1. Sensor noise residual via 3x3 median subtraction at native resolution
-        med = cv2.medianBlur(np.clip(gray, 0, 255).astype(np.uint8), 3).astype(np.float32)
+        u8_gray = np.clip(gray, 0, 255).astype(np.uint8)
+        if HAS_CV2:
+            med = cv2.medianBlur(u8_gray, 3).astype(np.float32)
+        else:
+            med = np.asarray(
+                Image.fromarray(u8_gray).filter(ImageFilter.MedianFilter(size=3)),
+                dtype=np.float32,
+            )
         residual = np.abs(gray - med)
         # Inspect low-gradient card background regions (edges excluded; <= handles 0-gradient smooth regions)
-        gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
-        gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+        gx, gy = sobel_gradients(gray)
         grad = np.hypot(gx, gy)
         flat_mask = grad <= float(np.percentile(grad, 45))
         flat_noise_std = float(np.std(residual[flat_mask])) if np.any(flat_mask) else float(np.std(residual))

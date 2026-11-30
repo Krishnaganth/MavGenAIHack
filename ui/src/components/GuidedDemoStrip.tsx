@@ -42,7 +42,7 @@ export function GuidedDemoStrip({
         <div>
           <h2 className="card-title">
             <Terminal size={15} color="#38bdf8" />
-            Live Pipeline Scenario Triggers (3 Synthetic Benchmarks)
+            Live Threat &amp; Verification Scenarios (3 Benchmarks)
           </h2>
           <p className="card-subtitle">
             Executes live R1-R4 detection, graph velocity, calibrated fusion &amp; exact coalition Shapley via POST /api/demo/run/&#123;scenario_id&#125;
@@ -91,7 +91,7 @@ export function GuidedDemoStrip({
                   key={sc.scenario_id}
                   type="button"
                   data-testid={`demo-scenario-btn-${sc.scenario_id}`}
-                  className={`demo-btn ${isActive ? 'active' : ''}`}
+                  className={`demo-btn demo-card ${isActive ? 'active' : ''}`}
                   onClick={() => onRunScenario(sc.scenario_id)}
                   disabled={runningScenarioId !== null}
                 >

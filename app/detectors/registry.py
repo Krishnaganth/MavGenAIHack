@@ -10,12 +10,20 @@ import sys
 import tempfile
 import threading
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Optional
 
-import cv2
 import numpy as np
 from PIL import Image
+
+try:
+    import cv2  # type: ignore[import-not-found]
+
+    HAS_CV2 = True
+except ImportError:
+    cv2 = None  # type: ignore[assignment]
+    HAS_CV2 = False
 
 from app.contracts.detector_interface import BaseDetector, DetectorInput, DetectorProtocol
 from app.contracts.schemas import DetectorCategory, DetectorMode, SignalResult
@@ -70,6 +78,47 @@ def load_manifest(models_dir: Path = DEFAULT_MODELS_DIR) -> dict[str, Any]:
         return {}
 
 
+def bgr_to_gray(bgr: np.ndarray) -> np.ndarray:
+    """Convert BGR uint8/float image to single-channel grayscale."""
+    if bgr.ndim == 2:
+        return bgr
+    if HAS_CV2:
+        return cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    gray = 0.114 * bgr[:, :, 0] + 0.587 * bgr[:, :, 1] + 0.299 * bgr[:, :, 2]
+    return np.clip(gray, 0, 255).astype(bgr.dtype if bgr.dtype == np.float32 else np.uint8)
+
+
+def resize_image(img: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    """Resize 2D or 3D image array to (width, height) using OpenCV or Pillow fallback."""
+    w, h = int(size[0]), int(size[1])
+    if HAS_CV2:
+        return cv2.resize(img, (w, h), interpolation=cv2.INTER_AREA)
+    is_float = img.dtype != np.uint8
+    arr_u8 = np.clip(img, 0, 255).astype(np.uint8) if is_float else img
+    pil = Image.fromarray(arr_u8)
+    resized = np.asarray(pil.resize((w, h), Image.Resampling.BILINEAR))
+    return resized.astype(img.dtype) if is_float else resized
+
+
+def sobel_gradients(gray: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Compute horizontal and vertical Sobel gradients using OpenCV or NumPy."""
+    g = gray.astype(np.float32)
+    if HAS_CV2:
+        gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+        return gx, gy
+    p = np.pad(g, ((1, 1), (1, 1)), mode="edge")
+    gx = (
+        (p[:-2, 2:] + 2.0 * p[1:-1, 2:] + p[2:, 2:])
+        - (p[:-2, :-2] + 2.0 * p[1:-1, :-2] + p[2:, :-2])
+    )
+    gy = (
+        (p[2:, :-2] + 2.0 * p[2:, 1:-1] + p[2:, 2:])
+        - (p[:-2, :-2] + 2.0 * p[:-2, 1:-1] + p[:-2, 2:])
+    )
+    return gx.astype(np.float32), gy.astype(np.float32)
+
+
 def decode_image_bytes(raw: Optional[bytes]) -> Optional[np.ndarray]:
     """Decode raw image bytes (or base64 data-URI bytes) into a BGR numpy array."""
     if not raw:
@@ -83,20 +132,21 @@ def decode_image_bytes(raw: Optional[bytes]) -> Optional[np.ndarray]:
         except Exception:  # noqa: BLE001
             return None
 
-    arr = np.frombuffer(data, dtype=np.uint8)
-    if arr.size == 0:
-        return None
-    bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    if bgr is not None and bgr.size > 0:
-        return bgr
+    if HAS_CV2:
+        arr = np.frombuffer(data, dtype=np.uint8)
+        if arr.size == 0:
+            return None
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if bgr is not None and bgr.size > 0:
+            return bgr
 
-    # Fallback via Pillow for edge formats
+    # Fallback via Pillow (also primary decoder when OpenCV is absent in serverless)
     try:
-        from io import BytesIO
-
         with Image.open(BytesIO(data)) as pil_img:
-            rgb = pil_img.convert("RGB")
-            return cv2.cvtColor(np.asarray(rgb, dtype=np.uint8), cv2.COLOR_RGB2BGR)
+            rgb = np.asarray(pil_img.convert("RGB"), dtype=np.uint8)
+            if rgb.size == 0:
+                return None
+            return rgb[:, :, ::-1].copy()
     except Exception:  # noqa: BLE001
         return None
 
@@ -135,7 +185,7 @@ def decode_frames_from_payload(
         img = decode_image_bytes(payload.selfie_bytes)
         if img is not None:
             return [img]
-        if _looks_like_video(payload.selfie_bytes):
+        if HAS_CV2 and _looks_like_video(payload.selfie_bytes):
             tmp_path: Optional[Path] = None
             try:
                 with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tf:
@@ -168,7 +218,9 @@ def decode_frames_from_payload(
 
 
 @lru_cache(maxsize=4)
-def _get_haar_cascade(cascade_name: str) -> Optional[cv2.CascadeClassifier]:
+def _get_haar_cascade(cascade_name: str) -> Optional[Any]:
+    if not HAS_CV2:
+        return None
     try:
         cascade_dir = getattr(cv2, "data", None)
         if cascade_dir is None or not hasattr(cascade_dir, "haarcascades"):
@@ -188,6 +240,8 @@ _YUNET_LOCK = threading.Lock()
 
 def _get_yunet_detector(yunet_path: Path, width: int, height: int) -> Any:
     """Return a thread-local cached YuNet FaceDetectorYN configured for (width, height)."""
+    if not HAS_CV2:
+        return None
     key = (str(yunet_path), threading.get_ident())
     with _YUNET_LOCK:
         detector = _YUNET_CACHE.get(key)
@@ -209,6 +263,8 @@ def _get_yunet_detector(yunet_path: Path, width: int, height: int) -> Any:
 
 def _heuristic_detect_face(bgr: np.ndarray) -> Optional[tuple[int, int, int, int]]:
     """Pure-CV skin-tone + bilateral-symmetry face/portrait region detector fallback."""
+    if not HAS_CV2:
+        return None
     h, w = bgr.shape[:2]
     if h < 32 or w < 32:
         return None
@@ -346,6 +402,24 @@ def align_face_112(
 ) -> np.ndarray:
     """Align face to 112x112 chip using 5-point similarity transform or bbox crop."""
     h, w = bgr.shape[:2]
+    if not HAS_CV2:
+        if bbox is not None:
+            x, y, bw, bh = bbox
+            pad_x = int(round(bw * 0.12))
+            pad_y = int(round(bh * 0.12))
+            x1 = max(0, x - pad_x)
+            y1 = max(0, y - pad_y)
+            x2 = min(w, x + bw + pad_x)
+            y2 = min(h, y + bh + pad_y)
+            if x2 > x1 + 4 and y2 > y1 + 4:
+                return resize_image(bgr[y1:y2, x1:x2], (112, 112))
+        side = min(h, w)
+        cx, cy = w // 2, h // 2
+        half = max(8, side // 2)
+        x1, y1 = max(0, cx - half), max(0, cy - half)
+        x2, y2 = min(w, cx + half), min(h, cy + half)
+        return resize_image(bgr[y1:y2, x1:x2], (112, 112))
+
     if landmarks is not None and landmarks.shape == (5, 2):
         pts = landmarks.copy().astype(np.float32)
         # Ensure viewer-left eye is index 0 and viewer-right eye is index 1
@@ -429,7 +503,7 @@ class DetectorRegistry:
             return DetectorMode.HEURISTIC_ONLY
         if all(m == DetectorMode.MOCK_DISABLED for m in modes):
             return DetectorMode.MOCK_DISABLED
-        if _is_ort_disabled() or not self.vision_models_present():
+        if _is_ort_disabled() or not HAS_CV2 or not self.vision_models_present():
             return DetectorMode.HEURISTIC_ONLY
         if any(m == DetectorMode.PRETRAINED_HEURISTIC for m in modes):
             return DetectorMode.PRETRAINED_HEURISTIC

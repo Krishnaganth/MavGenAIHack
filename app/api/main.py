@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from app.api import (
     routes_sessions,
     routes_system,
 )
+from app.api.auth import ClerkAuthMiddleware
 from app.db.database import PROJECT_ROOT, Database
 from app.db.repository import Repository
 from app.decision.fusion import DEFAULT_CHAMPION_PATH, FusionModel
@@ -81,6 +83,11 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    extra_origins = [
+        o.strip()
+        for o in os.environ.get("CORS_ORIGINS", "").split(",")
+        if o.strip()
+    ]
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[
@@ -88,11 +95,13 @@ def create_app() -> FastAPI:
             "http://127.0.0.1:5173",
             "http://localhost:8000",
             "http://127.0.0.1:8000",
+            *extra_origins,
         ],
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_middleware(ClerkAuthMiddleware)
 
     app.include_router(routes_system.router)
     app.include_router(routes_sessions.router)

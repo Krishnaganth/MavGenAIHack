@@ -9,9 +9,16 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any, Optional
 
-import cv2
 from fastapi import APIRouter, Header, HTTPException, Query, Request, UploadFile
 from PIL import Image
+
+try:
+    import cv2  # type: ignore[import-not-found]
+
+    HAS_CV2 = True
+except ImportError:
+    cv2 = None  # type: ignore[assignment]
+    HAS_CV2 = False
 
 from app.api.pii import mask_log_payload, mask_session_response
 from app.api.routes_governance import dispatch_webhooks
@@ -56,6 +63,8 @@ def make_thumbnail_b64(raw_bytes: Optional[bytes], max_dim: int = 400) -> Option
 
 def _extract_video_frames_b64(video_bytes: bytes, max_frames: int = 8) -> list[str]:
     """Decode uploaded video bytes into sampled JPEG base64 frames."""
+    if not HAS_CV2:
+        return []
     frames_b64: list[str] = []
     tmp_path: Optional[Path] = None
     try:

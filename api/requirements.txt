@@ -1,0 +1,14 @@
+fastapi
+pydantic>=2.0
+python-multipart
+numpy
+Pillow
+rapidfuzz
+networkx
+reportlab
+httpx
+psycopg[binary]
+PyJWT[crypto]
+joblib
+scikit-learn
+

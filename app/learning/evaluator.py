@@ -13,14 +13,19 @@ from pathlib import Path
 from typing import Any, Optional
 
 import numpy as np
-from sklearn.metrics import (
-    accuracy_score,
-    confusion_matrix,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-)
-from sklearn.model_selection import train_test_split
+
+try:
+    from sklearn.metrics import (
+        accuracy_score,
+        confusion_matrix,
+        precision_score,
+        recall_score,
+        roc_auc_score,
+    )
+    from sklearn.model_selection import train_test_split
+except ImportError:  # pragma: no cover - slim runtime fallback
+    accuracy_score = confusion_matrix = precision_score = recall_score = roc_auc_score = None  # type: ignore[assignment]
+    train_test_split = None  # type: ignore[assignment]
 
 from app.contracts.detector_interface import DetectorInput
 from app.contracts.schemas import EvalMetricsSnapshot, ProductType, utc_now

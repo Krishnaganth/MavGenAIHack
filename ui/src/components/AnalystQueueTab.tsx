@@ -10,6 +10,7 @@ import {
   Link2,
   Loader2,
   RefreshCw,
+  Search,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
@@ -52,6 +53,7 @@ export function AnalystQueueTab({
 }: AnalystQueueTabProps) {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [productFilter, setProductFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [revealPii, setRevealPii] = useState<boolean>(false);
 
   const [cases, setCases] = useState<CaseRecord[]>([]);
@@ -150,14 +152,33 @@ export function AnalystQueueTab({
   }, [effectiveRevealPii, selectedCaseId, loadCaseDetail]);
 
   const sortedCases = useMemo(() => {
-    return [...cases].sort((a, b) => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? cases.filter((c) => {
+          const pii = resolveCasePii(c, effectiveRevealPii);
+          const maskedName = String(
+            (c.applicant_masked as { name?: string } | undefined)?.name ?? ''
+          ).toLowerCase();
+          const fields = [
+            c.case_id,
+            c.cluster_id ?? '',
+            c.decision.action,
+            formatActionLabel(c.decision.action),
+            pii.name,
+            maskedName,
+          ];
+          return fields.some((f) => f.toLowerCase().includes(q));
+        })
+      : cases;
+
+    return [...filtered].sort((a, b) => {
       const pDiff = priorityRank(a.priority) - priorityRank(b.priority);
       if (pDiff !== 0) return pDiff;
       const slaA = new Date(a.sla_deadline).getTime();
       const slaB = new Date(b.sla_deadline).getTime();
       return (Number.isNaN(slaA) ? 0 : slaA) - (Number.isNaN(slaB) ? 0 : slaB);
     });
-  }, [cases]);
+  }, [cases, searchQuery, effectiveRevealPii]);
 
   const handleDecision = async (
     action: 'approve' | 'reject' | 'escalate' | 're_capture'
@@ -337,8 +358,12 @@ export function AnalystQueueTab({
         trimmedCheckerId === selectedCase.maker_by
     );
 
+    const showMakerCheckerTrack =
+      selectedCase.status === 'pending_checker' || selectedCase.status === 'rejected';
+    const checkerCompleted = selectedCase.status === 'rejected';
+
     return (
-      <div className="card" data-testid="evidence-panel">
+      <div className="card evidence-panel" data-testid="evidence-panel">
         <div className="card-header">
           <div>
             <h2 className="card-title">
@@ -374,6 +399,35 @@ export function AnalystQueueTab({
             </button>
           </div>
         </div>
+
+        {showMakerCheckerTrack && (
+          <div
+            className="maker-checker-stage-track"
+            data-testid="maker-checker-stage-track"
+            aria-label="Maker-Checker Dual Control Stage Track"
+          >
+            <div className="mc-step mc-done">
+              <span className="mc-step-num mono">1</span>
+              <span className="mc-step-label">1. Triage</span>
+            </div>
+            <div className="mc-connector mc-connector-done" />
+            <div className="mc-step mc-done">
+              <span className="mc-step-num mono">2</span>
+              <span className="mc-step-label">
+                2. Maker Decision{selectedCase.maker_by ? ` (${selectedCase.maker_by})` : ''}
+              </span>
+            </div>
+            <div
+              className={`mc-connector ${checkerCompleted ? 'mc-connector-done' : ''}`}
+            />
+            <div className={`mc-step ${checkerCompleted ? 'mc-done' : 'mc-active'}`}>
+              <span className="mc-step-num mono">3</span>
+              <span className="mc-step-label">
+                3. Checker Sign-Off{checkerCompleted ? ' (Confirmed)' : ' (Pending)'}
+              </span>
+            </div>
+          </div>
+        )}
 
         <div className="card-body">
           {feedbackBanner && (
@@ -634,6 +688,7 @@ export function AnalystQueueTab({
                       data-testid="checker-id-input"
                       className="input mono"
                       type="text"
+                      autoComplete="off"
                       value={checkerId}
                       onChange={(e) => setCheckerId(e.target.value)}
                     />
@@ -647,6 +702,7 @@ export function AnalystQueueTab({
                       id="checker-notes-input"
                       data-testid="checker-notes-input"
                       className="textarea"
+                      autoComplete="off"
                       placeholder="Second-approver confirmation, return-to-review, or overturn rationale..."
                       value={checkerNotes}
                       onChange={(e) => setCheckerNotes(e.target.value)}
@@ -731,6 +787,7 @@ export function AnalystQueueTab({
                   id="analyst-id-input"
                   className="input mono"
                   type="text"
+                  autoComplete="off"
                   value={analystId}
                   onChange={(e) => setAnalystId(e.target.value)}
                 />
@@ -761,6 +818,7 @@ export function AnalystQueueTab({
                   id="analyst-reason"
                   data-testid="analyst-reason-input"
                   className="textarea"
+                  autoComplete="off"
                   placeholder="Document forensic findings, discrepancy confirmation, or override rationale..."
                   value={reasonNotes}
                   onChange={(e) => setReasonNotes(e.target.value)}
@@ -886,6 +944,21 @@ export function AnalystQueueTab({
                 <option value="loan">Personal Loan</option>
                 <option value="wallet">Digital Wallet</option>
               </select>
+
+              <div className="queue-search-wrap">
+                <Search size={13} className="queue-search-icon" aria-hidden="true" />
+                <input
+                  id="queue-search-input"
+                  data-testid="queue-search-input"
+                  type="search"
+                  autoComplete="off"
+                  className="input mono queue-search-input"
+                  placeholder="Search case ID, cluster, action..."
+                  aria-label="Search case ID, cluster, action, or applicant"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className="filter-controls">

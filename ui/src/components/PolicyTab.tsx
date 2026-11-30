@@ -425,7 +425,7 @@ export function PolicyTab({ activeRole, onPolicyMutated }: PolicyTabProps) {
               ))}
             </div>
 
-            <div className="section-heading">Expected-Cost Weights (Illustrative INR / Unit)</div>
+            <div className="section-heading">Expected-Cost Weights (INR / Unit)</div>
             <div className="form-grid-3" style={{ marginBottom: 12 }}>
               {(
                 [

@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Crosshair,
   ExternalLink,
   Filter,
   GitBranch,
@@ -486,6 +487,33 @@ export function GraphTab({ initialClusterId, onOpenCaseInQueue }: GraphTabProps)
                   <AlertTriangle size={12} />
                   Suspicious Only: {suspiciousOnly ? 'ON' : 'OFF'}
                 </button>
+
+                <button
+                  type="button"
+                  data-testid="focus-top-mule-ring-btn"
+                  className={`btn btn-sm ${
+                    graph?.suspicious_clusters?.[0] &&
+                    clusterFilter === graph.suspicious_clusters[0].cluster_id
+                      ? 'btn-primary'
+                      : 'btn-secondary'
+                  }`}
+                  disabled={!graph?.suspicious_clusters?.length}
+                  onClick={() => {
+                    const topCluster = graph?.suspicious_clusters?.[0];
+                    if (!topCluster) return;
+                    setClusterFilter(topCluster.cluster_id);
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  }}
+                  title={
+                    graph?.suspicious_clusters?.[0]
+                      ? `Isolate ${graph.suspicious_clusters[0].cluster_id}`
+                      : 'No suspicious clusters available'
+                  }
+                >
+                  <Crosshair size={12} />
+                  Focus Top Mule Ring
+                </button>
               </div>
 
               <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -575,6 +603,9 @@ export function GraphTab({ initialClusterId, onOpenCaseInQueue }: GraphTabProps)
                       const isSelected = node.node_id === selectedNodeId;
                       const isNeighbor = neighborIdSet.has(node.node_id);
                       const dimmed = selectedNodeId !== null && !isNeighbor;
+                      const isHighRiskHub =
+                        node.suspicious &&
+                        (node.node_type !== 'case' || node.risk_score >= 0.7);
 
                       return (
                         <g
@@ -586,6 +617,28 @@ export function GraphTab({ initialClusterId, onOpenCaseInQueue }: GraphTabProps)
                             inspectNode(node.node_id);
                           }}
                         >
+                          {isHighRiskHub && (
+                            <circle
+                              cx={node.x}
+                              cy={node.y}
+                              r={17}
+                              fill="none"
+                              stroke="rgba(239, 68, 68, 0.7)"
+                              strokeWidth={1.3}
+                              className="graph-pulse-ring graph-pulse-threat"
+                            />
+                          )}
+                          {isSelected && (
+                            <circle
+                              cx={node.x}
+                              cy={node.y}
+                              r={18}
+                              fill="rgba(56, 189, 248, 0.1)"
+                              stroke="#38bdf8"
+                              strokeWidth={1.6}
+                              className="graph-pulse-ring graph-pulse-selected"
+                            />
+                          )}
                           {node.suspicious && (
                             <circle
                               cx={node.x}

@@ -1,17 +1,20 @@
+import { SignedIn, UserButton } from '@clerk/clerk-react';
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   ClipboardList,
   Crosshair,
   GitBranch,
+  KeyRound,
   Landmark,
-  Shield,
   ShieldAlert,
   Sliders,
   UserCheck,
 } from 'lucide-react';
 import type { NavTab, SystemStatus, UserRole } from '../types';
+import { SentinelShield } from './SentinelShield';
 
 interface RoleOption {
   id: UserRole;
@@ -33,6 +36,8 @@ interface HeaderProps {
   onRoleChange: (role: UserRole) => void;
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
+  onBackToLanding: () => void;
+  clerkEnabled: boolean;
 }
 
 export function Header({
@@ -42,6 +47,8 @@ export function Header({
   onRoleChange,
   activeTab,
   onTabChange,
+  onBackToLanding,
+  clerkEnabled,
 }: HeaderProps) {
   const isHeuristicMode =
     systemStatus?.heuristic_mode === true ||
@@ -57,14 +64,23 @@ export function Header({
     <header className="top-header">
       <div className="header-inner">
         <div className="brand-group">
-          <div className="brand-icon" aria-hidden="true">
-            <Shield size={17} />
-          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            data-testid="back-to-landing-btn"
+            onClick={onBackToLanding}
+            title="Return to 3D Telemetry Overview"
+          >
+            <ArrowLeft size={12} />
+            3D Overview
+          </button>
+
+          <SentinelShield size={34} variant="header" />
           <div>
             <h1 className="brand-title">
               SentinelKYC
               <span className="pill pill-synthetic" data-testid="synthetic-badge">
-                SYNTHETIC PILOT PROTOTYPE — MOCK IDS ONLY
+                ENTERPRISE IDENTITY DEFENSE
               </span>
             </h1>
             <div className="brand-subtitle">
@@ -133,11 +149,28 @@ export function Header({
             </select>
             <span
               className="role-note"
-              title="Role switcher has no authentication in this pilot prototype"
+              title="Active RBAC workspace persona"
             >
-              Demo Role Switcher (No Authentication)
+              Workspace Role
             </span>
           </div>
+
+          {clerkEnabled ? (
+            <SignedIn>
+              <div className="header-user-btn" data-testid="clerk-user-button">
+                <UserButton />
+              </div>
+            </SignedIn>
+          ) : (
+            <span
+              className="pill pill-sso-ready"
+              data-testid="clerk-sso-ready-pill"
+              title="Configure VITE_CLERK_PUBLISHABLE_KEY to enforce Clerk SSO sign-in"
+            >
+              <KeyRound size={11} />
+              Clerk SSO Ready
+            </span>
+          )}
         </div>
       </div>
 

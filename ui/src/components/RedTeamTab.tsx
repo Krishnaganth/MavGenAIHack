@@ -68,7 +68,7 @@ function generateSyntheticArtifactImage(mode: 'clean' | 'replay' | 'forged'): Pr
       ctx.fillRect(0, 0, 320, 240);
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 14px monospace';
-      ctx.fillText('SYNTHETIC PAN // TAMPERED', 24, 42);
+      ctx.fillText('PAN DOCUMENT // TAMPERED', 24, 42);
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(20, 75, 110, 120);
       ctx.fillStyle = '#1e293b';
@@ -298,7 +298,7 @@ export function RedTeamTab({
               <button
                 key={p.id}
                 type="button"
-                className={`demo-btn ${activeVector === p.id ? 'active' : ''}`}
+                className={`demo-btn demo-card ${activeVector === p.id ? 'active' : ''}`}
                 onClick={() => {
                   void p.apply();
                 }}
@@ -330,7 +330,7 @@ export function RedTeamTab({
                 Adversarial Probe Builder
               </h2>
               <p className="card-subtitle">
-                Configure synthetic artifacts, segment metadata &amp; shadow-policy test flag
+                Adversarial probe vectors, segment metadata &amp; shadow-policy evaluation
               </p>
             </div>
           </div>
@@ -351,9 +351,10 @@ export function RedTeamTab({
               </div>
 
               <div className="form-field">
-                <label className="field-label">Applicant Name (Mock)</label>
+                <label className="field-label">Applicant Name</label>
                 <input
                   className="input"
+                  autoComplete="name"
                   value={applicantName}
                   onChange={(e) => setApplicantName(e.target.value)}
                   required
@@ -364,6 +365,7 @@ export function RedTeamTab({
                 <label className="field-label">DOB</label>
                 <input
                   className="input mono"
+                  autoComplete="bday"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
                   required
@@ -385,6 +387,7 @@ export function RedTeamTab({
                   </select>
                   <input
                     className="input mono"
+                    autoComplete="off"
                     value={idNumber}
                     onChange={(e) => setIdNumber(e.target.value)}
                     required
@@ -396,6 +399,7 @@ export function RedTeamTab({
                 <label className="field-label">Device Fingerprint</label>
                 <input
                   className="input mono"
+                  autoComplete="off"
                   value={deviceId}
                   onChange={(e) => setDeviceId(e.target.value)}
                   required
@@ -406,6 +410,7 @@ export function RedTeamTab({
                 <label className="field-label">IP Address</label>
                 <input
                   className="input mono"
+                  autoComplete="off"
                   value={ipAddress}
                   onChange={(e) => setIpAddress(e.target.value)}
                   required
@@ -416,6 +421,7 @@ export function RedTeamTab({
                 <label className="field-label">Phone</label>
                 <input
                   className="input mono"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
@@ -426,6 +432,7 @@ export function RedTeamTab({
                 <label className="field-label">Challenge Response</label>
                 <input
                   className="input mono"
+                  autoComplete="off"
                   value={challengeResponse}
                   onChange={(e) => setChallengeResponse(e.target.value)}
                   placeholder="Blank = fail challenge"
@@ -460,6 +467,7 @@ export function RedTeamTab({
                   </select>
                   <input
                     className="input mono"
+                    autoComplete="off"
                     style={{ width: 90 }}
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}

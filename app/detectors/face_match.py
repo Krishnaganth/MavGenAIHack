@@ -6,18 +6,22 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-import cv2
 import numpy as np
 
 from app.contracts.detector_interface import BaseDetector, DetectorInput
 from app.contracts.schemas import DetectorCategory, DetectorMode, SignalResult
 from app.detectors.registry import (
     DEFAULT_MODELS_DIR,
+    HAS_CV2,
     align_face_112,
+    bgr_to_gray,
+    cv2,
     decode_frames_from_payload,
     decode_image_bytes,
     detect_primary_face,
     is_onnxruntime_available,
+    resize_image,
+    sobel_gradients,
 )
 
 
@@ -63,8 +67,7 @@ def _compute_lbp_grid_hist(gray64: np.ndarray, grid: int = 4) -> np.ndarray:
 def _compute_spatial_hog(gray64: np.ndarray, grid: int = 8, bins: int = 9) -> np.ndarray:
     """Fast pure-NumPy/OpenCV spatial HOG descriptor over a 64x64 face chip."""
     g = gray64.astype(np.float32)
-    gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+    gx, gy = sobel_gradients(g)
     mag = np.hypot(gx, gy)
     ang = np.mod(np.degrees(np.arctan2(gy, gx)), 180.0)
     bin_idx = np.clip((ang / (180.0 / bins)).astype(np.int32), 0, bins - 1)
@@ -81,11 +84,23 @@ def _compute_spatial_hog(gray64: np.ndarray, grid: int = 8, bins: int = 9) -> np
     return _l2_normalize(np.concatenate(parts))
 
 
+def _equalize_hist(gray: np.ndarray) -> np.ndarray:
+    if HAS_CV2:
+        return cv2.equalizeHist(gray)
+    hist, _ = np.histogram(gray.flatten(), 256, [0, 256])
+    cdf = hist.cumsum()
+    cdf_m = np.ma.masked_equal(cdf, 0)
+    denom = max(1, int(cdf_m.max() - cdf_m.min()))
+    cdf_scaled = (cdf_m - cdf_m.min()) * 255.0 / denom
+    lut = np.ma.filled(cdf_scaled, 0).astype(np.uint8)
+    return lut[gray]
+
+
 def _heuristic_face_descriptor(face112: np.ndarray) -> np.ndarray:
     """Multi-scale HOG + spatial LBP + Lab chromatic + intensity structure descriptor."""
-    face64 = cv2.resize(face112, (64, 64), interpolation=cv2.INTER_AREA)
-    gray64 = cv2.cvtColor(face64, cv2.COLOR_BGR2GRAY)
-    gray64_eq = cv2.equalizeHist(gray64)
+    face64 = resize_image(face112, (64, 64))
+    gray64 = bgr_to_gray(face64)
+    gray64_eq = _equalize_hist(gray64)
 
     hog_fine = _compute_spatial_hog(gray64_eq, grid=8, bins=9)
     hog_coarse = _compute_spatial_hog(gray64_eq, grid=4, bins=9)
@@ -93,12 +108,19 @@ def _heuristic_face_descriptor(face112: np.ndarray) -> np.ndarray:
     lbp_feat = _compute_lbp_grid_hist(gray64_eq, grid=4)
 
     # Zero-mean structural intensity & Lab chromatic map (16x16)
-    small16 = cv2.resize(face64, (16, 16), interpolation=cv2.INTER_AREA)
-    lab16 = cv2.cvtColor(small16, cv2.COLOR_BGR2LAB).astype(np.float64)
-    l_chan = lab16[:, :, 0].reshape(-1)
+    small16 = resize_image(face64, (16, 16))
+    if HAS_CV2:
+        lab16 = cv2.cvtColor(small16, cv2.COLOR_BGR2LAB).astype(np.float64)
+        l_chan = lab16[:, :, 0].reshape(-1)
+        a_chan = lab16[:, :, 1].reshape(-1) - 128.0
+        b_chan = lab16[:, :, 2].reshape(-1) - 128.0
+    else:
+        s_f = small16.astype(np.float64)
+        b_c, g_c, r_c = s_f[:, :, 0], s_f[:, :, 1], s_f[:, :, 2]
+        l_chan = (0.114 * b_c + 0.587 * g_c + 0.299 * r_c).reshape(-1)
+        a_chan = ((r_c - g_c) * 0.5).reshape(-1)
+        b_chan = ((0.5 * (r_c + g_c) - b_c) * 0.5).reshape(-1)
     l_chan = l_chan - np.mean(l_chan)
-    a_chan = (lab16[:, :, 1].reshape(-1) - 128.0)
-    b_chan = (lab16[:, :, 2].reshape(-1) - 128.0)
     struct_feat = _l2_normalize(np.concatenate([l_chan * 0.5, a_chan, b_chan]))
 
     combined = np.concatenate([hog_feat * 0.40, lbp_feat * 0.25, struct_feat * 0.35])
@@ -138,14 +160,15 @@ class FaceMatchDetector(BaseDetector):
             except Exception:  # noqa: BLE001
                 self._ort_session = None
 
-        try:
-            net = cv2.dnn.readNetFromONNX(str(self._mbf_path))
-            if not net.empty():
-                self._cv_net = net
-                self._embed_backend = "mobilefacenet_cv2_dnn"
-                return
-        except Exception:  # noqa: BLE001
-            self._cv_net = None
+        if HAS_CV2:
+            try:
+                net = cv2.dnn.readNetFromONNX(str(self._mbf_path))
+                if not net.empty():
+                    self._cv_net = net
+                    self._embed_backend = "mobilefacenet_cv2_dnn"
+                    return
+            except Exception:  # noqa: BLE001
+                self._cv_net = None
 
         self._embed_backend = "heuristic"
 
@@ -157,7 +180,7 @@ class FaceMatchDetector(BaseDetector):
 
     def _extract_embedding(self, face112: np.ndarray) -> tuple[np.ndarray, str]:
         if self._embed_backend != "heuristic":
-            rgb = cv2.cvtColor(face112, cv2.COLOR_BGR2RGB).astype(np.float32)
+            rgb = face112[:, :, ::-1].astype(np.float32)
             blob = (rgb - 127.5) / 128.0
             blob = np.transpose(blob, (2, 0, 1))[None, ...]  # NCHW
             try:
@@ -249,7 +272,10 @@ class FaceMatchDetector(BaseDetector):
         id_bbox, id_lms, id_det_backend = detect_primary_face(id_img, yunet_path=yunet_path)
         id_for_align = id_img
         if id_bbox is None:
-            up = cv2.resize(id_img, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            if HAS_CV2:
+                up = cv2.resize(id_img, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            else:
+                up = resize_image(id_img, (id_img.shape[1] * 2, id_img.shape[0] * 2))
             id_bbox, id_lms, id_det_backend = detect_primary_face(up, yunet_path=yunet_path)
             if id_bbox is not None:
                 id_for_align = up

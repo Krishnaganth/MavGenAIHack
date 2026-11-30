@@ -282,6 +282,7 @@ export function ChallengeWidget({
           data-testid="challenge-response-input"
           className="input mono"
           type="text"
+          autoComplete="off"
           placeholder="Enter spoken phrase, digits, or action confirmation..."
           value={challengeResponse}
           onChange={(e) => onChallengeResponseChange(e.target.value)}

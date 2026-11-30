@@ -240,179 +240,239 @@ class Repository:
         now_dt = utc_now()
         delta_shift = (now_dt - anchor_dt) if rebase_to_now else timedelta(0)
 
-        with self.db.connection() as conn:
-            for rec in records:
-                orig_dt = _parse_dt(rec["created_at"])
-                eff_dt = orig_dt + delta_shift
-                eff_iso = eff_dt.isoformat()
+        apps_params: list[tuple[Any, ...]] = []
+        cases_params: list[tuple[Any, ...]] = []
+        entities_by_id: dict[str, tuple[Any, ...]] = {}
+        links_params: list[tuple[Any, ...]] = []
 
-                app_id = rec["application_id"]
-                case_id = rec["case_id"]
-                sess_id = rec["session_id"]
-                prod_str = rec["product_type"]
-                p_fraud = float(rec.get("baseline_risk_score", 0.1))
-                action_str = rec.get("decision_action", "approve")
-                status_str = rec.get("status", "approved")
-                is_ring = bool(rec.get("is_ring_member", False))
-                ring_id = rec.get("planted_ring_id")
+        for rec in records:
+            orig_dt = _parse_dt(rec["created_at"])
+            eff_dt = orig_dt + delta_shift
+            eff_iso = eff_dt.isoformat()
 
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO applications
-                    (application_id, case_id, session_id, created_at, product_type,
-                     applicant_name, applicant_name_masked, dob, id_type, id_number_masked,
-                     device_hash, ip_address, ip_subnet, phone_hash, face_cluster_id,
-                     doc_template_hash, lighting_segment, device_class, region,
-                     ground_truth_label, is_ring_member, planted_ring_id, node_risk_override,
-                     raw_metadata_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
-                    """,
-                    (
-                        app_id,
-                        case_id,
-                        sess_id,
-                        eff_iso,
-                        prod_str,
-                        rec["applicant_name"],
-                        rec["applicant_name_masked"],
-                        rec["dob"],
-                        rec["id_type"],
-                        rec["id_number_masked"],
-                        rec["device_hash"],
-                        rec["ip_address"],
-                        rec["ip_subnet"],
-                        rec["phone_hash"],
-                        rec["face_cluster_id"],
-                        rec["doc_template_hash"],
-                        rec.get("lighting_segment", "normal"),
-                        rec.get("device_class", "desktop_web"),
-                        rec.get("region", "north"),
-                        rec.get("ground_truth_label"),
-                        1 if is_ring else 0,
-                        ring_id,
-                        json.dumps({"synthetic": True, "planted_ring_id": ring_id}),
-                    ),
+            app_id = rec["application_id"]
+            case_id = rec["case_id"]
+            sess_id = rec["session_id"]
+            prod_str = rec["product_type"]
+            p_fraud = float(rec.get("baseline_risk_score", 0.1))
+            action_str = rec.get("decision_action", "approve")
+            status_str = rec.get("status", "approved")
+            is_ring = bool(rec.get("is_ring_member", False))
+            ring_id = rec.get("planted_ring_id")
+
+            apps_params.append(
+                (
+                    app_id,
+                    case_id,
+                    sess_id,
+                    eff_iso,
+                    prod_str,
+                    rec["applicant_name"],
+                    rec["applicant_name_masked"],
+                    rec["dob"],
+                    rec["id_type"],
+                    rec["id_number_masked"],
+                    rec["device_hash"],
+                    rec["ip_address"],
+                    rec["ip_subnet"],
+                    rec["phone_hash"],
+                    rec["face_cluster_id"],
+                    rec["doc_template_hash"],
+                    rec.get("lighting_segment", "normal"),
+                    rec.get("device_class", "desktop_web"),
+                    rec.get("region", "north"),
+                    rec.get("ground_truth_label"),
+                    1 if is_ring else 0,
+                    ring_id,
+                    json.dumps({"synthetic": True, "planted_ring_id": ring_id}),
                 )
+            )
 
-                # Build valid Decision & Case objects for seeded visibility
-                priority = (
-                    CasePriority.CRITICAL if p_fraud >= 0.85
-                    else CasePriority.HIGH if p_fraud >= 0.65
-                    else CasePriority.MEDIUM if p_fraud >= 0.30
-                    else CasePriority.LOW
+            # Build valid Decision & Case objects for seeded visibility
+            priority = (
+                CasePriority.CRITICAL if p_fraud >= 0.85
+                else CasePriority.HIGH if p_fraud >= 0.65
+                else CasePriority.MEDIUM if p_fraud >= 0.30
+                else CasePriority.LOW
+            )
+            sla_hours = 2 if priority in (CasePriority.CRITICAL, CasePriority.HIGH) else 24
+            policy_ver = {
+                "savings_account": "savings_v1.0",
+                "loan": "loan_v1.0",
+                "wallet": "wallet_v1.0",
+            }.get(prod_str, "savings_v1.0")
+
+            dec = Decision(
+                decision_id=f"dec_{case_id}",
+                session_id=sess_id,
+                case_id=case_id,
+                p_fraud=p_fraud,
+                uncertainty=0.08 if not is_ring else 0.12,
+                calibrated_score=p_fraud,
+                action=DecisionAction(action_str),
+                guardrail_triggered=["GR-RING-SEED"] if is_ring else [],
+                next_best_step=(
+                    "Investigate linked mule-ring cluster"
+                    if is_ring
+                    else ("Manual review" if action_str == "human_review" else "Completed")
+                ),
+                attributions=[],
+                rationale=(
+                    f"Seeded synthetic pilot record (ring={ring_id})."
+                    if is_ring
+                    else "Seeded synthetic pilot baseline record."
+                ),
+                model_version="fusion_v1.0",
+                policy_version=policy_ver,
+                detector_mode=DetectorMode.HEURISTIC_ONLY,
+                latency_ms=42.0,
+                timestamp=eff_dt,
+            )
+
+            case_obj = Case(
+                case_id=case_id,
+                session_id=sess_id,
+                created_at=eff_dt,
+                product_type=ProductType(prod_str),
+                status=CaseStatus(status_str),
+                priority=priority,
+                sla_deadline=eff_dt + timedelta(hours=sla_hours),
+                applicant_masked={
+                    "name": rec["applicant_name_masked"],
+                    "dob": "****-**-" + rec["dob"][-2:],
+                    "id_type": rec["id_type"],
+                    "id_number": rec["id_number_masked"],
+                    "device_hash": rec["device_hash"],
+                    "ip_address": rec["ip_address"],
+                },
+                form_data={
+                    "product_type": prod_str,
+                    "lighting_segment": rec.get("lighting_segment", "normal"),
+                    "device_class": rec.get("device_class", "desktop_web"),
+                    "region": rec.get("region", "north"),
+                },
+                discrepancies=[],
+                decision=dec,
+                linked_case_ids=[],
+                cluster_id=ring_id,
+                ground_truth_label=rec.get("ground_truth_label"),
+                artifacts={"synthetic": True},
+            )
+
+            cases_params.append(
+                (
+                    case_obj.case_id,
+                    case_obj.session_id,
+                    case_obj.created_at.isoformat(),
+                    case_obj.product_type.value,
+                    case_obj.status.value,
+                    case_obj.priority.value,
+                    case_obj.sla_deadline.isoformat(),
+                    json.dumps(case_obj.applicant_masked),
+                    json.dumps(case_obj.form_data),
+                    json.dumps(case_obj.discrepancies),
+                    case_obj.decision.model_dump_json(),
+                    json.dumps(case_obj.linked_case_ids),
+                    case_obj.cluster_id,
+                    case_obj.ground_truth_label,
+                    json.dumps(case_obj.artifacts),
+                    p_fraud,
+                    action_str,
                 )
-                sla_hours = 2 if priority in (CasePriority.CRITICAL, CasePriority.HIGH) else 24
-                policy_ver = {
-                    "savings_account": "savings_v1.0",
-                    "loan": "loan_v1.0",
-                    "wallet": "wallet_v1.0",
-                }.get(prod_str, "savings_v1.0")
+            )
 
-                dec = Decision(
-                    decision_id=f"dec_{case_id}",
-                    session_id=sess_id,
-                    case_id=case_id,
-                    p_fraud=p_fraud,
-                    uncertainty=0.08 if not is_ring else 0.12,
-                    calibrated_score=p_fraud,
-                    action=DecisionAction(action_str),
-                    guardrail_triggered=["GR-RING-SEED"] if is_ring else [],
-                    next_best_step=(
-                        "Investigate linked mule-ring cluster"
-                        if is_ring
-                        else ("Manual review" if action_str == "human_review" else "Completed")
-                    ),
-                    attributions=[],
-                    rationale=(
-                        f"Seeded synthetic pilot record (ring={ring_id})."
-                        if is_ring
-                        else "Seeded synthetic pilot baseline record."
-                    ),
-                    model_version="fusion_v1.0",
-                    policy_version=policy_ver,
-                    detector_mode=DetectorMode.HEURISTIC_ONLY,
-                    latency_ms=42.0,
-                    timestamp=eff_dt,
-                )
+            suspicious_int = 1 if is_ring else 0
+            entities_by_id[case_id] = (
+                case_id,
+                "case",
+                f"{case_id} ({rec['applicant_name_masked']})",
+                p_fraud,
+                p_fraud,
+                ring_id,
+                suspicious_int,
+                eff_iso,
+            )
 
-                case_obj = Case(
-                    case_id=case_id,
-                    session_id=sess_id,
-                    created_at=eff_dt,
-                    product_type=ProductType(prod_str),
-                    status=CaseStatus(status_str),
-                    priority=priority,
-                    sla_deadline=eff_dt + timedelta(hours=sla_hours),
-                    applicant_masked={
-                        "name": rec["applicant_name_masked"],
-                        "dob": "****-**-" + rec["dob"][-2:],
-                        "id_type": rec["id_type"],
-                        "id_number": rec["id_number_masked"],
-                        "device_hash": rec["device_hash"],
-                        "ip_address": rec["ip_address"],
-                    },
-                    form_data={
-                        "product_type": prod_str,
-                        "lighting_segment": rec.get("lighting_segment", "normal"),
-                        "device_class": rec.get("device_class", "desktop_web"),
-                        "region": rec.get("region", "north"),
-                    },
-                    discrepancies=[],
-                    decision=dec,
-                    linked_case_ids=[],
-                    cluster_id=ring_id,
-                    ground_truth_label=rec.get("ground_truth_label"),
-                    artifacts={"synthetic": True},
-                )
-
-                conn.execute(
-                    """
-                    INSERT OR IGNORE INTO cases
-                    (case_id, session_id, created_at, product_type, status, priority,
-                     sla_deadline, assigned_to, applicant_masked_json, applicant_raw_ref,
-                     form_data_json, discrepancies_json, decision_json, feature_vector_json,
-                     linked_case_ids_json, cluster_id, maker_action, maker_by,
-                     checker_action, checker_by, override_recorded, ground_truth_label,
-                     artifacts_json, p_fraud, action, is_seeded)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?, ?, NULL, ?, ?, NULL, NULL,
-                            NULL, NULL, 0, ?, ?, ?, ?, 1)
-                    """,
-                    (
-                        case_obj.case_id,
-                        case_obj.session_id,
-                        case_obj.created_at.isoformat(),
-                        case_obj.product_type.value,
-                        case_obj.status.value,
-                        case_obj.priority.value,
-                        case_obj.sla_deadline.isoformat(),
-                        json.dumps(case_obj.applicant_masked),
-                        json.dumps(case_obj.form_data),
-                        json.dumps(case_obj.discrepancies),
-                        case_obj.decision.model_dump_json(),
-                        json.dumps(case_obj.linked_case_ids),
-                        case_obj.cluster_id,
-                        case_obj.ground_truth_label,
-                        json.dumps(case_obj.artifacts),
+            entity_pairs = (
+                (f"device:{rec['device_hash']}", "device", rec["device_hash"], "USED_DEVICE", 0.85),
+                (f"ip:{rec['ip_address']}", "ip", rec["ip_address"], "USED_IP", 0.60),
+                (f"phone:{rec['phone_hash']}", "phone", rec["phone_hash"], "USED_PHONE", 0.80),
+                (f"face:{rec['face_cluster_id']}", "face_cluster", rec["face_cluster_id"], "MATCHED_FACE", 1.00),
+                (f"doc:{rec['doc_template_hash']}", "doc_template", rec["doc_template_hash"], "USED_DOC_TEMPLATE", 0.90),
+            )
+            for ent_id, ent_type, ent_label, edge_type, weight in entity_pairs:
+                if ent_id not in entities_by_id:
+                    entities_by_id[ent_id] = (
+                        ent_id,
+                        ent_type,
+                        ent_label,
                         p_fraud,
-                        action_str,
-                    ),
-                )
+                        p_fraud,
+                        ring_id,
+                        suspicious_int,
+                        eff_iso,
+                    )
+                else:
+                    prev = entities_by_id[ent_id]
+                    entities_by_id[ent_id] = (*prev[:-1], eff_iso)
 
-                # Seed graph_entities & graph_links
-                self._insert_graph_nodes_for_record(
-                    conn,
-                    case_id=case_id,
-                    label=f"{case_id} ({rec['applicant_name_masked']})",
-                    base_risk=p_fraud,
-                    cluster_id=ring_id,
-                    suspicious=is_ring,
-                    device_hash=rec["device_hash"],
-                    ip_address=rec["ip_address"],
-                    phone_hash=rec["phone_hash"],
-                    face_cluster_id=rec["face_cluster_id"],
-                    doc_template_hash=rec["doc_template_hash"],
-                    now_iso=eff_iso,
-                )
+                links_params.append((case_id, ent_id, edge_type, weight, eff_iso))
+
+        entities_params = list(entities_by_id.values())
+
+        with self.db.connection() as conn:
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO applications
+                (application_id, case_id, session_id, created_at, product_type,
+                 applicant_name, applicant_name_masked, dob, id_type, id_number_masked,
+                 device_hash, ip_address, ip_subnet, phone_hash, face_cluster_id,
+                 doc_template_hash, lighting_segment, device_class, region,
+                 ground_truth_label, is_ring_member, planted_ring_id, node_risk_override,
+                 raw_metadata_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                """,
+                apps_params,
+            )
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO cases
+                (case_id, session_id, created_at, product_type, status, priority,
+                 sla_deadline, assigned_to, applicant_masked_json, applicant_raw_ref,
+                 form_data_json, discrepancies_json, decision_json, feature_vector_json,
+                 linked_case_ids_json, cluster_id, maker_action, maker_by,
+                 checker_action, checker_by, override_recorded, ground_truth_label,
+                 artifacts_json, p_fraud, action, is_seeded)
+                VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, NULL, ?, ?, ?, NULL, ?, ?, NULL, NULL,
+                        NULL, NULL, 0, ?, ?, ?, ?, 1)
+                """,
+                cases_params,
+            )
+            conn.executemany(
+                """
+                INSERT INTO graph_entities
+                (node_id, node_type, label, base_risk, propagated_risk, risk_override,
+                 clamped_label, cluster_id, suspicious, metadata_json, updated_at)
+                VALUES (?, ?, ?, ?, ?, NULL, NULL, ?, ?, '{}', ?)
+                ON CONFLICT(node_id) DO UPDATE SET
+                    base_risk = excluded.base_risk,
+                    cluster_id = COALESCE(excluded.cluster_id, graph_entities.cluster_id),
+                    suspicious = CASE
+                        WHEN excluded.suspicious > graph_entities.suspicious THEN excluded.suspicious
+                        ELSE graph_entities.suspicious
+                    END,
+                    updated_at = excluded.updated_at
+                """,
+                entities_params,
+            )
+            conn.executemany(
+                """
+                INSERT OR IGNORE INTO graph_links
+                (source_id, target_id, edge_type, weight, metadata_json, created_at)
+                VALUES (?, ?, ?, ?, '{}', ?)
+                """,
+                links_params,
+            )
 
         self.append_audit_log(
             event_type="dataset_seeded",
@@ -450,7 +510,10 @@ class Repository:
             ON CONFLICT(node_id) DO UPDATE SET
                 base_risk = excluded.base_risk,
                 cluster_id = COALESCE(excluded.cluster_id, graph_entities.cluster_id),
-                suspicious = MAX(graph_entities.suspicious, excluded.suspicious),
+                suspicious = CASE
+                    WHEN excluded.suspicious > graph_entities.suspicious THEN excluded.suspicious
+                    ELSE graph_entities.suspicious
+                END,
                 updated_at = excluded.updated_at
             """,
             (case_id, label, base_risk, base_risk, cluster_id, 1 if suspicious else 0, now_iso),

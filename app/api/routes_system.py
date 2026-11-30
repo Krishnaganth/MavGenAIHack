@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query, Request
 
+from app.api.auth import is_clerk_auth_required
 from app.contracts.schemas import (
     ChallengePrompt,
     ProductType,
@@ -57,6 +58,8 @@ def health_check(request: Request) -> dict[str, Any]:
     return {
         "status": "ok",
         "db_seeded": db_seeded,
+        "db_backend": repo.db.backend,
+        "clerk_auth_enabled": is_clerk_auth_required(),
         "model_version": fusion_model.model_version,
         "version": fusion_model.model_version,
         "detector_mode": registry.overall_mode().value,

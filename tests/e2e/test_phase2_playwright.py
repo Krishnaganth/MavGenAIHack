@@ -133,12 +133,16 @@ def test_phase2_full_browser_flows(
             else None,
         )
 
-        # 1. Load SPA and verify synthetic notice, role switcher notice, and clean layout
+        # 1. Load SPA -> verify 3D Landing Page -> enter Command Console -> verify enterprise header & footer
         page.goto(live_server_url, wait_until="networkidle")
+        page.get_by_test_id("landing-page").wait_for(state="visible", timeout=15000)
+        _assert_no_horizontal_overflow(page)
+        page.get_by_test_id("enter-console-btn").click()
+
         page.get_by_test_id("synthetic-badge").wait_for(state="visible", timeout=15000)
-        assert "SYNTHETIC PILOT PROTOTYPE" in page.get_by_test_id("synthetic-badge").inner_text()
-        assert page.get_by_text("Demo Role Switcher (No Authentication)").is_visible()
-        assert page.get_by_text("SYNTHETIC PILOT PROTOTYPE — MOCK IDS ONLY.").first.is_visible()
+        assert "ENTERPRISE IDENTITY DEFENSE" in page.get_by_test_id("synthetic-badge").inner_text()
+        assert page.get_by_text("Workspace Role").is_visible()
+        assert page.get_by_text("SentinelKYC Enterprise Identity Intelligence").first.is_visible()
         _assert_no_horizontal_overflow(page)
 
         # 2. Guided Demos: demo_genuine, demo_forged_id, demo_mule_ring

@@ -139,10 +139,15 @@ def test_full_platform_7_tabs_e2e(
         )
 
         # ------------------------------------------------------------------
-        # 1. Tab 1: Onboarding & Guided Demo + JSON/PDF Download
+        # 1. Landing Page -> Tab 1: Onboarding & Guided Demo + JSON/PDF Download
         # ------------------------------------------------------------------
         page.goto(live_server_url, wait_until="networkidle")
+        page.get_by_test_id("landing-page").wait_for(state="visible", timeout=15000)
+        _assert_no_horizontal_overflow(page)
+        page.get_by_test_id("enter-console-btn").click()
+
         page.get_by_test_id("synthetic-badge").wait_for(state="visible", timeout=15000)
+        assert "ENTERPRISE IDENTITY DEFENSE" in page.get_by_test_id("synthetic-badge").inner_text()
         assert page.get_by_test_id("tab-onboarding").get_attribute("aria-selected") == "true"
         _assert_no_horizontal_overflow(page)
 

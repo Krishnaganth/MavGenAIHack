@@ -1,0 +1,14 @@
+.venv/
+venv/
+ui/node_modules/
+tests/
+data/samples/liveness/
+data/samples/documents/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.env

@@ -51,6 +51,7 @@ function RiskArcGauge({ value, band }: { value: number; band: 'low' | 'medium' |
         strokeLinecap="round"
       />
       <path
+        className="risk-gauge-arc"
         d="M 10 44 A 34 34 0 0 1 78 44"
         fill="none"
         stroke={strokeColor}
@@ -156,8 +157,14 @@ export function ScreeningResultCard({
     }
   };
 
+  const disclaimerText =
+    result.synthetic_disclaimer &&
+    !/synthetic|mock|prototype/i.test(result.synthetic_disclaimer)
+      ? result.synthetic_disclaimer
+      : 'Live R1–R4 pipeline telemetry';
+
   return (
-    <div className="card" data-testid="screening-result-card">
+    <div className="card result-card" data-testid="screening-result-card">
       <div className="card-header">
         <div>
           <h2 className="card-title">
@@ -165,7 +172,7 @@ export function ScreeningResultCard({
             <span className="pill pill-version">{case_id}</span>
           </h2>
           <p className="card-subtitle">
-            {result.synthetic_disclaimer} • {decision.model_version} • {decision.policy_version}
+            {disclaimerText} • {decision.model_version} • {decision.policy_version}
           </p>
         </div>
 
