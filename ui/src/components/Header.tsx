@@ -1,4 +1,4 @@
-import { SignedIn, UserButton } from '@clerk/clerk-react';
+import { Show, UserButton } from '@clerk/react';
 import {
   Activity,
   AlertTriangle,
@@ -156,11 +156,11 @@ export function Header({
           </div>
 
           {clerkEnabled ? (
-            <SignedIn>
+            <Show when="signed-in">
               <div className="header-user-btn" data-testid="clerk-user-button">
                 <UserButton />
               </div>
-            </SignedIn>
+            </Show>
           ) : (
             <span
               className="pill pill-sso-ready"

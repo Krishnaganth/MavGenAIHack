@@ -1,4 +1,5 @@
-import { ClerkProvider } from '@clerk/clerk-react';
+import { ClerkProvider } from '@clerk/react';
+import { dark } from '@clerk/themes';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -9,16 +10,28 @@ const CLERK_PUBLISHABLE_KEY = (
 )?.trim();
 
 const clerkAppearance = {
+  baseTheme: dark,
   variables: {
     colorBackground: '#0b111b',
     colorInputBackground: '#080d16',
     colorInputText: '#f8fafc',
-    colorText: '#e2e8f0',
+    colorText: '#f8fafc',
     colorTextSecondary: '#94a3b8',
     colorPrimary: '#06b6d4',
     colorDanger: '#ef4444',
-    borderRadius: '5px',
+    borderRadius: '6px',
     fontFamily: "'Inter', 'Segoe UI', sans-serif",
+  },
+  elements: {
+    rootBox: { width: '100%' },
+    cardBox: { width: '100%', boxShadow: 'none', border: 'none' },
+    card: { backgroundColor: 'transparent', boxShadow: 'none', border: 'none', padding: '12px 6px' },
+    socialButtonsBlockButton: {
+      backgroundColor: '#131d2e',
+      border: '1px solid #2b3b54',
+      color: '#f8fafc',
+    },
+    socialButtonsBlockButtonText: { color: '#f8fafc', fontWeight: 600 },
   },
 };
 

@@ -1,4 +1,4 @@
-import { SignIn, SignUp, useAuth } from '@clerk/clerk-react';
+import { SignIn, SignUp, useAuth } from '@clerk/react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -27,9 +27,10 @@ interface ClerkTokenSyncProps {
 }
 
 function ClerkTokenSync({ onSignedInChange }: ClerkTokenSyncProps) {
-  const { isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, getToken } = useAuth();
 
   useEffect(() => {
+    if (!isLoaded) return;
     const signedIn = Boolean(isSignedIn);
     onSignedInChange(signedIn);
     if (signedIn) {
@@ -40,7 +41,7 @@ function ClerkTokenSync({ onSignedInChange }: ClerkTokenSyncProps) {
     return () => {
       setAuthTokenProvider(null);
     };
-  }, [isSignedIn, getToken, onSignedInChange]);
+  }, [isLoaded, isSignedIn, getToken, onSignedInChange]);
 
   return null;
 }
@@ -322,9 +323,9 @@ export function App({ clerkEnabled = false }: AppProps) {
 
             <div className="auth-modal-body">
               {authModalMode === 'sign_in' ? (
-                <SignIn routing="virtual" />
+                <SignIn routing="hash" />
               ) : (
-                <SignUp routing="virtual" />
+                <SignUp routing="hash" />
               )}
             </div>
           </div>
