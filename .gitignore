@@ -7,3 +7,6 @@ ui/node_modules/
 *.db-wal
 *.db-shm
 sentinel_kyc.db*
+.env
+.env.local
+.vercel/
